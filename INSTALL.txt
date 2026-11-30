@@ -1,0 +1,29 @@
+任意姿势 POSE STUDIO · 安装速查（另一台电脑）
+
+一、装进 DSH
+  方式 A（本地目录）：
+    dsh plugin --profile desktop add <解压出来的目录绝对路径>
+  方式 B（先拷贝再装）：把整个 zove-poses-oss 文件夹放到任意英文路径，再执行上面的命令。
+  装完必须完全退出 DSH 再打开（服务端路由要重新加载）。
+
+二、准备 ComfyUI（版本必须 >= 0.37.0）
+  1) 网盘「Image 2.1 turbo整合包」里下四样：整合包/ComfyUI-Image.7z（3.2G，必下）、模型/{diffusion_models,text_encoders,vae} 三个权重、解压软件/Bandizip（没装 7z 才下）；插件顶栏「? 指南」有图示版教程；
+  2) 模型三件套放到 ComfyUI 的 models 下（子文件夹随意）：
+       qwen_image_2.1_turbo_int8_convrot.safetensors  -> models/diffusion_models/
+       qwen3vl_8b_int8_convrot.safetensors             -> models/text_encoders/
+       qwen_image_2.1_vae_bf16.safetensors             -> models/vae/
+  3) 启动 ComfyUI（TE 启动器点「一键运行」，或让插件代启动）。
+
+三、在插件里绑定
+  设置 -> 本地 ComfyUI -> 点「浏览选择…」，选整合包目录或 .../ComfyUI 这一层都行（插件会自动找）。
+  顶栏变绿并显示版本号就成功了。
+
+四、DeepSeek 写词（可选）
+  想用「让 DeepSeek 帮我优化」需要 API key：设置里填，或设置环境变量 DEEPSEEK_API_KEY。
+  不填也能正常出图，只是不能自动改写提示词。
+
+五、排错
+  - 顶栏不变绿：确认 ComfyUI 窗口开着、端口对不对（默认 8188）。
+  - 提示模型缺失：设置里看模型列表，会显示实际找到的路径。
+  - 启动慢：设置里勾「加速启动」，只加载核心节点。
+  - 出图报节点不存在：ComfyUI 内核版本太低，升级到 0.37.0 以上。

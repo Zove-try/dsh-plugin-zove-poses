@@ -1,0 +1,51 @@
+{
+  "name": "dsh-plugin-zove-poses",
+  "version": "0.1.0",
+  "description": "任意姿势 POSE STUDIO: DeepSeek Harness 插件, 用姿势参考图 + 本地 ComfyUI(Qwen-Image 2.1) 生成二次元角色图",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "data",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md",
+    "INSTALL.txt"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "comfyui",
+    "qwen-image",
+    "pose",
+    "anime"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zove-try/dsh-plugin-zove-poses.git"
+  },
+  "homepage": "https://github.com/Zove-try/dsh-plugin-zove-poses#readme",
+  "bugs": {
+    "url": "https://github.com/Zove-try/dsh-plugin-zove-poses/issues"
+  }
+}

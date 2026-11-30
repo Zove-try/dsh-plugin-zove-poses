@@ -1,0 +1,3602 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>姿势生成 · POSE STUDIO</title>
+<style>
+:root{
+  --ink:#101114; --paper:#f6f4ee; --panel:#ffffff; --line:#101114;
+  --ac:#ffd400; --ac2:#2ec5ff; --ac3:#ff7ab8;
+  --tx2:#5b6270; --ok:#22c55e; --bad:#ef4444;
+  --sh:4px 4px 0 var(--ink); --sh-s:2px 2px 0 var(--ink);
+}
+body.dark{
+  --paper:#05070c; --panel:#0b0f18; --line:#1b3a63; --ink:#dbe7fb;
+  --ac:#2f7bff; --ac2:#00d4ff; --ac3:#8b5cff; --tx2:#7d93b5;
+  --sh:0 0 0 1px #14345c, 0 8px 24px rgba(0,26,64,.75);
+  --sh-s:0 0 0 1px #14345c;
+}
+body.dark{background-image:radial-gradient(rgba(47,123,255,.10) 1px,transparent 1px),radial-gradient(900px 500px at 80% -10%,rgba(47,123,255,.14),transparent 60%),radial-gradient(700px 420px at 0% 110%,rgba(139,92,255,.12),transparent 60%)}
+body.dark .top{background:linear-gradient(180deg,#080c14,#060910)}
+body.dark .logo .mark{color:#02101f;box-shadow:0 0 18px rgba(47,123,255,.55)}
+body.dark .panel{background:linear-gradient(180deg,#0c111b,#080c14)}
+body.dark .phead,body.dark .cbar{background:transparent;border-bottom:1px solid var(--line)}
+body.dark .card{background:#0a0f18}
+body.dark .card .cap{background:#0a0f18;border-top:1px solid var(--line)}
+body.dark.zv-invert .card .thumb img,
+body.dark.zv-invert #bigImg,
+body.dark.zv-invert .vthumb .vi img,
+body.dark.zv-invert #hoverprevImg,
+body.dark.zv-invert #s1 img{filter:invert(.93) hue-rotate(180deg) brightness(.92) contrast(1.05)}
+body.dark .thumb{background:#0a0f18}
+body.dark .card.sel{background:rgba(47,123,255,.14);box-shadow:0 0 0 1px var(--ac),0 0 22px rgba(47,123,255,.35)}
+body.dark .searchwrap,body.dark .pill,body.dark .chip,body.dark .slot,body.dark button,body.dark input,body.dark textarea{background:#0a0f18;color:var(--ink)}
+body.dark .slot{background:rgba(47,123,255,.04)}
+body.dark .slot.has{background:#0a0f18}
+body.dark .hl{color:#02101f}
+body.dark .chip.on,body.dark .chip.on:hover{background:var(--ac);color:#02101f;border-color:var(--ac);box-shadow:0 0 0 2px rgba(255,212,0,.35),0 0 14px rgba(255,212,0,.45)}
+body.dark .chip.on::after{content:"";}
+body.dark .vthumb.on{background:var(--ac);box-shadow:0 0 0 3px rgba(255,212,0,.35),0 0 14px rgba(255,212,0,.4)}
+body.dark .vthumb.on .vn{color:#02101f}
+body.dark .vthumb.on .vi{border-radius:6px;box-shadow:0 0 0 2px #02101f inset}
+body.dark .card.sel .thumb{box-shadow:0 0 0 2px var(--ac) inset}
+body.dark [data-src].chip.on{background:var(--ac);color:#02101f}
+body.dark .bigview{background:#070b12}
+body.dark .vthumb{background:#0a0f18}
+body.dark .hoverprev{background:#0b1220;color:var(--ink)}
+body.dark .brand .t small{color:var(--tx2)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  background-image:radial-gradient(#dcd8cc 1px,transparent 1px);background-size:14px 14px;overflow:hidden}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100%;min-height:0}
+.app>.main{min-height:0}
+
+/* ===== top ===== */
+.top{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fff;border-bottom:2px solid var(--line)}
+.logo{display:flex;align-items:center;gap:9px}
+.logo .mark{width:36px;height:36px;border:2px solid var(--line);border-radius:11px;background:var(--ac);
+  display:grid;place-items:center;font-weight:900;font-size:18px;box-shadow:var(--sh-s);transform:rotate(-2deg)}
+.logo .t{font-weight:900;font-size:17px;letter-spacing:.02em;line-height:1.05}
+.logo .t small{display:block;font-size:9px;letter-spacing:.22em;color:var(--tx2);font-weight:700}
+.searchwrap{flex:1;max-width:520px;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:7px 12px;box-shadow:var(--sh-s)}
+.searchwrap input{border:0;outline:0;flex:1;font:inherit;background:transparent}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 10px;box-shadow:var(--sh-s);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa0ad;border:1.5px solid var(--ink)}
+.dot.on{background:var(--ok)} .dot.off{background:var(--bad)}
+.grow{flex:1}
+
+/* ===== layout ===== */
+.main{display:flex;align-items:stretch;gap:8px;padding:12px;min-height:0;min-width:0}
+.main>.panel{min-height:0}
+.main>.panel:first-of-type{flex:0 0 var(--lw,246px);min-width:0}
+.main>.panel.center-panel{flex:1 1 auto;min-width:260px}
+.main>#rightPanel{flex:0 0 var(--rw,392px);min-width:280px}
+.gutter{flex:0 0 8px}
+.gutter{cursor:col-resize;border-radius:6px;background:transparent;position:relative;transition:background .12s}
+.gutter:hover,.gutter.dragging{background:rgba(47,123,255,.28)}
+.gutter::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:2px;height:46px;border-radius:2px;background:var(--line);opacity:.9}
+.gutter:hover::after{background:var(--ac);height:80px}
+
+/* 中窄屏：右栏换行到下方 */
+/* 宽度不够并排三栏时：改成单栏 + 顶部切换（库/生成），筛选走抽屉 */
+@media (max-width:1180px){
+  .main{display:block;overflow:auto;padding:8px}
+  .main>.panel{display:none;min-height:0}
+  body.zv-tab-lib .main>.center-panel{display:flex}
+  body.zv-tab-gen .main>#rightPanel{display:flex}
+  .main>.panel.center-panel{min-height:calc(100vh - 170px)}
+  .main>#rightPanel{min-height:calc(100vh - 170px);width:100%}
+  .main>#rightPanel .rbody{overflow:auto}
+  .gutter{display:none}
+  #tabbar{display:flex}
+  #filterToggle{display:inline-flex !important}
+  .main>.panel:first-of-type{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:60;width:268px;max-width:86vw;
+    transform:translateX(-104%);transition:transform .18s;box-shadow:0 0 26px rgba(0,0,0,.45)}
+  body.zv-filter-open .main>.panel:first-of-type{transform:translateX(0)}
+}
+/* 窄屏：左栏折叠成抽屉 */
+@media (max-width:900px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 10px}
+  .logo .t{font-size:15px}
+  .searchwrap{order:9;flex:1 1 100%;max-width:none}
+  .main{padding:8px;gap:8px}
+  .main>.panel:first-of-type{position:fixed;left:0;top:0;bottom:0;z-index:60;width:264px;max-width:84vw;
+    transform:translateX(-102%);transition:transform .18s;box-shadow:0 0 24px rgba(0,0,0,.35)}
+  body.zv-filter-open .main>.panel:first-of-type{transform:translateX(0)}
+  #filterToggle{display:inline-flex !important}
+  .main>.panel.center-panel{min-height:52vh}
+  .bigview img{height:190px}
+  .slots{grid-template-columns:1fr 1fr 1fr}
+  .out{grid-template-columns:1fr 1fr}
+}
+#filterToggle{display:none}
+
+/* 小屏（<1000px）：单栏 + 顶部切换 库/生成，筛选仍走抽屉 */
+@media (max-width:1000px){
+  .top{flex-wrap:wrap;gap:8px;padding:8px 10px}
+  .searchwrap{order:9;flex:1 1 100%;max-width:none}
+  .bigview img{height:190px}
+  .out{grid-template-columns:1fr 1fr}
+}
+#tabbar{display:none;gap:6px;padding:6px 10px;border-bottom:2px solid var(--line);background:var(--panel);z-index:30;flex:0 0 auto}
+#tabbar button{flex:1;padding:7px 0;font-weight:900}
+#tabbar button.on{background:var(--ac);color:#141414}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:14px;box-shadow:var(--sh);display:flex;flex-direction:column;min-height:0}
+.panel>.body{padding:12px;overflow:auto;min-height:0}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:2px solid var(--line);background:#fffdf6;border-radius:12px 12px 0 0}
+.phead b{font-size:13px;font-weight:900}
+.hl{background:var(--ac);border:2px solid var(--line);border-radius:7px;padding:1px 7px;font-weight:900;font-size:12px;transform:rotate(-1.5deg);display:inline-block}
+.hl.blue{background:var(--ac2)} .hl.pink{background:var(--ac3)}
+
+/* ===== left ===== */
+.sec{margin-bottom:14px}
+.sec>h3{margin:0 0 8px;font-size:11px;letter-spacing:.16em;color:var(--tx2);text-transform:uppercase;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-s);transition:.1s}
+.chip:hover{transform:translate(-1px,-1px);box-shadow:var(--sh-s)}
+.chip.on{background:var(--ac)}
+input[type=search],input[type=number],textarea{width:100%;background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;outline:none;box-shadow:inset 1px 1px 0 #eee}
+input[type=search]:focus,textarea:focus{border-color:#000;box-shadow:2px 2px 0 var(--ac)}
+.note{font-size:11.5px;color:var(--tx2);line-height:1.5}
+
+/* ===== center ===== */
+.cbar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:2px solid var(--line);background:#fffdf6;border-radius:12px 12px 0 0;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,var(--card-w,134px));justify-content:start;gap:12px;padding:12px;overflow:auto;min-height:0;align-content:start;grid-auto-rows:min-content}
+.card{position:relative;background:#fff;border:2px solid var(--line);border-radius:11px;overflow:hidden;cursor:pointer;box-shadow:var(--sh-s);transition:.12s}
+.card:hover{transform:translate(-2px,-2px);box-shadow:var(--sh)}
+.card.sel{background:#fffbe6;box-shadow:0 0 0 3px var(--ac), 3px 3px 0 var(--ink)}
+.card .thumb{position:relative;width:100%;padding-top:150%;background:#eef0f3;overflow:hidden}
+.card .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.card .cap{padding:5px 7px;font-size:11px;font-weight:700;display:flex;justify-content:space-between;gap:6px;border-top:2px solid var(--line);background:#fff}
+.card .badge{position:absolute;top:6px;right:6px;background:var(--ac);border:2px solid var(--line);border-radius:999px;font-size:10px;font-weight:900;padding:0 6px}
+.sentinel{height:2px}
+.hoverprev{position:fixed;z-index:90;display:none;pointer-events:none;background:#fff;border:2px solid var(--ink);border-radius:12px;box-shadow:var(--sh);padding:6px}
+.hoverprev img{display:block;max-width:320px;max-height:70vh;border-radius:8px}
+.hoverprev .t{font-size:11px;font-weight:800;color:var(--tx2);padding:4px 2px 0;text-align:center}
+.empty{padding:40px;text-align:center;color:var(--tx2);font-weight:700}
+.card .cp{position:absolute;right:6px;bottom:30px;width:22px;height:22px;display:none;place-items:center;background:#fff;border:2px solid var(--ink);border-radius:7px;font-size:12px;font-weight:900;cursor:pointer;z-index:3}
+.card:hover .cp{display:grid}
+.cpb{display:block;width:100%;border:0;border-top:2px solid var(--ink);border-radius:0;box-shadow:none;padding:6px;font-size:11px;font-weight:800;background:#fff}
+.cpb:hover{background:var(--ac);transform:none;box-shadow:none}
+
+/* ===== right ===== */
+.rbody{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+.views{display:flex;gap:6px;flex-wrap:wrap}
+.vthumb{border:2px solid var(--line);background:#fff;border-radius:9px;padding:4px;cursor:pointer;box-shadow:var(--sh-s);width:66px;text-align:center;transition:.1s}
+.vthumb:hover{transform:translate(-1px,-1px);box-shadow:var(--sh)}
+.vthumb.on{background:var(--ac2);box-shadow:0 0 0 3px var(--ac)}
+.vthumb.off{opacity:.35;box-shadow:none;cursor:not-allowed}
+.vthumb .vi{height:74px;border-radius:6px;overflow:hidden;background:#eef0f3;display:grid;place-items:center}
+.vthumb .vi img{width:100%;height:100%;object-fit:cover;display:block}
+.vthumb .vn{display:block;font-size:10px;font-weight:800;padding-top:3px}
+.bigview{position:relative;border:2px solid var(--line);border-radius:12px;background:#f1f3f6;overflow:hidden;box-shadow:var(--sh-s)}
+.bigview img{display:block;width:100%;height:250px;object-fit:contain;background:#fff}
+.bigtag{position:absolute;left:8px;top:8px;background:var(--ac);border:2px solid var(--line);border-radius:7px;padding:1px 7px;font-size:11px;font-weight:900}
+.slots{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.slot{position:relative;border:2px dashed #9aa0ad;border-radius:12px;min-height:136px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px;text-align:center;cursor:pointer;background:#fcfbf7;transition:.12s}
+.slot:hover{border-color:var(--ink);background:#fffbe6}
+.slot.has{border-style:solid;border-color:var(--ink);background:#fff}
+.slot.drag{border-color:var(--ok);background:#eafff2;border-style:solid}
+.slot img{max-width:100%;max-height:100px;border-radius:7px;border:1.5px solid var(--ink)}
+.slot b{font-size:12px;font-weight:900}
+.slot span{font-size:10px;color:var(--tx2);line-height:1.35}
+.slot .x{position:absolute;top:3px;right:7px;color:#8a90a0;font-size:14px;font-weight:900}
+.slot .x:hover{color:var(--bad)}
+textarea{min-height:108px;resize:vertical;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lock{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--tx2);cursor:pointer}
+button{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;box-shadow:var(--sh-s);transition:.1s}
+button:hover{transform:translate(-1px,-1px);box-shadow:var(--sh)}
+button:active{transform:translate(1px,1px);box-shadow:var(--sh-s)}
+button.primary{background:var(--ac)}
+.goRow{position:sticky;bottom:0;z-index:12;background:var(--panel);padding:10px 0 6px;display:flex;gap:8px;margin-top:4px}
+#go{flex:1;padding:14px 18px;font-size:17px;font-weight:900;letter-spacing:.08em;border-width:2px;box-shadow:4px 4px 0 var(--ink)}
+#go:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+#stopBtn{flex:0 0 96px;font-size:15px;font-weight:900;box-shadow:4px 4px 0 var(--ink)}
+body.dark .goRow{background:linear-gradient(180deg,rgba(11,15,24,.6),#0b0f18 40%)}
+body.dark #go{background:var(--ac);color:#02101f;border-color:#02101f;box-shadow:0 0 0 2px rgba(255,212,0,.35),0 8px 26px rgba(255,212,0,.35)}
+button.mini{padding:6px 9px;font-size:12px;font-weight:900;line-height:1}
+select.mini{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:12px;font-weight:800;box-shadow:var(--sh-s)}
+body.dark select.mini{background:#0a0f18;color:var(--ink)}
+button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed;transform:none}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.out figure{margin:0;background:#fff;border:2px solid var(--line);border-radius:11px;overflow:hidden;box-shadow:var(--sh-s)}
+.out img{display:block;width:100%}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:120;padding:20px}
+.modal.on{display:flex}
+.mbox{background:var(--panel);border:2px solid var(--line);border-radius:14px;box-shadow:var(--sh);width:100%;max-width:640px;max-height:86vh;display:flex;flex-direction:column}
+.mhead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:2px solid var(--line)}
+.mbody{padding:14px;overflow:auto}
+#comfyWebModal{z-index:140}
+#comfyWebModal .mbox{height:88vh;max-height:88vh;display:flex;flex-direction:column}
+#comfyWebModal .mbody{flex:1 1 auto;min-height:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#comfyFrame{flex:1 1 auto;min-height:0;height:100%;width:100%;border:0;background:#111}
+.lbbox{max-width:94vw;max-height:92vh;display:flex;flex-direction:column;gap:8px;align-items:center}
+.lbbox img{max-width:94vw;max-height:82vh;object-fit:contain;background:#fff;border:2px solid var(--line);border-radius:12px}
+.lbbar{display:flex;align-items:center;gap:8px;width:100%}
+#lightbox{cursor:zoom-out}
+#lightbox .lbbox{cursor:default}
+.bgswatch{display:inline-flex;gap:4px;align-items:center}
+.sw{width:20px;height:20px;padding:0;border:2px solid var(--line);border-radius:6px;box-shadow:none;cursor:pointer}
+.sw.on{outline:3px solid var(--ac);outline-offset:1px}
+.pbar{height:12px;border:2px solid var(--line);border-radius:999px;background:#e9e9e4;overflow:hidden;box-shadow:var(--sh-s)}
+.pbar>i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s linear}
+body.dark .pbar{background:#0b1526;border-color:#2f7bff}
+body.dark .pbar>i{background:linear-gradient(90deg,#ffd400,#fff3a0);box-shadow:0 0 14px rgba(255,212,0,.7)}
+body.dark #pbarText{color:#ffd400;font-weight:800}
+.drop-all{position:absolute;inset:0;background:rgba(255,212,0,.14);border:3px dashed var(--ink);border-radius:12px;display:none;align-items:center;justify-content:center;font-weight:900;font-size:15px;pointer-events:none;z-index:5}
+.drop-all.on{display:flex}
+
+/* ===== 收藏星标 ===== */
+.card{position:relative}
+.card .fav{position:absolute;top:6px;left:6px;z-index:6;width:26px;height:26px;line-height:24px;text-align:center;
+  border-radius:8px;background:rgba(10,12,16,.55);color:#e5e7eb;font-size:17px;font-weight:900;cursor:pointer;
+  opacity:0;transition:opacity .12s ease,transform .12s ease;transform:scale(.9);pointer-events:none;
+  border:1px solid rgba(255,255,255,.25)}
+.card:hover .fav{opacity:1;transform:scale(1);pointer-events:auto}
+.card .fav:hover{background:rgba(255,212,0,.9);color:#141414;border-color:rgba(255,212,0,.9)}
+.card .fav.on{color:#ffd400}
+body:not(.dark) .card .fav{background:rgba(255,255,255,.85);color:#6b7280;border-color:rgba(0,0,0,.12)}
+body:not(.dark) .card .fav.on{color:#e0a800}
+
+/* ===== 指南：步骤导航 ===== */
+.gd-nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--gd-card);border:1px solid var(--gd-line);position:sticky;top:0;z-index:5}
+.gd-nav button{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;border:1px solid var(--gd-line);
+  background:transparent;color:var(--gd-fg);font-weight:800;font-size:13px;cursor:pointer}
+.gd-nav button .i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11px;
+  background:rgba(255,212,0,.18);color:#ffd400;border:1px solid rgba(255,212,0,.4)}
+body:not(.dark) .gd-nav button .i{background:#fff3c4;color:#8a6100;border-color:#f0c000}
+.gd-nav button.on{background:var(--gd-accent);color:var(--gd-accent-fg);border-color:transparent}
+.gd-nav button.on .i{background:rgba(0,0,0,.18);color:var(--gd-accent-fg);border-color:transparent}
+.gd-panel{display:none}
+.gd-panel.on{display:flex;flex-direction:column;gap:14px}
+.gd-tip{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.7;
+  background:rgba(47,123,255,.1);border:1px solid rgba(47,123,255,.35);color:var(--gd-fg2)}
+body:not(.dark) .gd-tip{background:#eef4ff;border-color:#b6cdf5}
+.gd-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}
+.gd-kv b{color:var(--gd-fg)}
+.gd-kv span{color:var(--gd-fg2)}
+
+/* ===== 布局重排：姿势库 + 生成 常驻两栏；筛选改成抽屉 ===== */
+.main{display:flex;align-items:stretch;gap:8px;padding:8px;min-height:0;overflow:auto}
+.main > .center-panel{flex:1 1 auto;min-width:0}
+#rightPanel{flex:0 0 var(--rw,384px);min-width:296px;max-width:calc(100% - 200px)}
+#gutterL{display:none !important}
+.main > #gutterR{display:block !important;flex:0 0 8px;cursor:col-resize}
+#gutterR::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:2px;height:46px;border-radius:2px;background:var(--line);opacity:.9}
+#gutterR:hover::after{background:var(--ac);height:80px}
+.main > .panel:first-of-type{position:fixed;left:0;top:0;bottom:0;z-index:120;width:272px;max-width:88vw;
+  display:flex;transform:translateX(-104%);transition:transform .18s ease;box-shadow:0 0 28px rgba(0,0,0,.45)}
+body.zv-filter-open .main > .panel:first-of-type{transform:translateX(0)}
+#filterToggle{display:inline-flex !important}
+#tabbar{display:none !important}
+@media (max-width:980px){
+  #rightPanel{flex:0 0 332px;min-width:288px}
+}
+@media (max-width:760px){
+  .main{flex-direction:column}
+  #rightPanel{flex:1 1 auto;width:100%;max-width:none}
+}
+
+/* ===== 指南页（跟随主题，高对比） ===== */
+#guideModal .gd{
+  --gd-fg:#e9eefb; --gd-fg2:#c6d0e2; --gd-muted:#8f9cb3;
+  --gd-panel:#111826; --gd-card:#161f2f; --gd-card2:#1c2637;
+  --gd-line:rgba(255,255,255,.14); --gd-line2:rgba(255,255,255,.08);
+  --gd-code-bg:#0b111c; --gd-code-fg:#ffd28a; --gd-code-line:rgba(255,255,255,.16);
+  --gd-accent:#ffd400; --gd-accent-fg:#141414;
+  display:flex;flex-direction:column;gap:16px;padding:18px 20px 24px;
+  background:var(--gd-panel);color:var(--gd-fg);
+  font-size:14px;line-height:1.8;-webkit-font-smoothing:antialiased
+}
+body:not(.dark) #guideModal .gd{
+  --gd-fg:#0f172a; --gd-fg2:#2b3546; --gd-muted:#5b6678;
+  --gd-panel:#ffffff; --gd-card:#ffffff; --gd-card2:#f6f8fc;
+  --gd-line:rgba(15,23,42,.16); --gd-line2:rgba(15,23,42,.09);
+  --gd-code-bg:#eef2f8; --gd-code-fg:#0b3a80; --gd-code-line:rgba(15,23,42,.16);
+  --gd-accent:#ffc400; --gd-accent-fg:#141414
+}
+#guideModal .mbox{max-width:940px;height:88vh;display:flex;flex-direction:column}
+#guideModal .mbody{flex:1;min-height:0;overflow:auto;padding:0;background:var(--gd-panel)}
+
+/* 主视觉 */
+.gd-hero{position:relative;overflow:hidden;border-radius:16px;padding:20px 20px 18px;
+  background:linear-gradient(135deg,#0d1422 0%,#1a2436 55%,#27354f 100%);border:1px solid rgba(255,255,255,.16)}
+body:not(.dark) .gd-hero{background:linear-gradient(135deg,#fff6d6 0%,#eef3ff 55%,#e4eeff 100%);border-color:rgba(15,23,42,.12)}
+.gd-hero::after{content:"";position:absolute;right:-50px;top:-50px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,212,0,.4),transparent 70%);pointer-events:none}
+.gd-hero h2{margin:0 0 8px;font-size:21px;line-height:1.4;color:#fff;letter-spacing:.01em}
+body:not(.dark) .gd-hero h2{color:#0f172a}
+.gd-hero p{margin:0;font-size:13.5px;line-height:1.8;color:#cfd8e8;max-width:660px}
+body:not(.dark) .gd-hero p{color:#334155}
+.gd-cta{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:12px 20px;border-radius:12px;
+  background:var(--gd-accent);color:var(--gd-accent-fg);font-weight:900;text-decoration:none;font-size:14.5px;
+  box-shadow:0 8px 22px rgba(255,196,0,.3)}
+.gd-cta:hover{filter:brightness(1.06)}
+.gd-hero .gd-note{color:#9fb0c9}
+body:not(.dark) .gd-hero .gd-note{color:#5b6678}
+
+/* 三方式概览 */
+.gd-paths{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gd-path{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;
+  background:var(--gd-card);border:1px solid var(--gd-line)}
+.gd-path .em{font-size:22px;line-height:1.1}
+.gd-path b{display:block;font-size:14px;color:var(--gd-fg);margin-bottom:3px}
+.gd-path span{font-size:12.5px;color:var(--gd-muted);line-height:1.6}
+
+/* 卡片 */
+.gd-card{border-radius:16px;border:1px solid var(--gd-line);background:var(--gd-card);overflow:hidden}
+.gd-card > header{display:flex;align-items:center;gap:10px;padding:13px 16px;
+  background:var(--gd-card2);border-bottom:1px solid var(--gd-line)}
+.gd-card > header .tag{font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;
+  background:var(--gd-accent);color:var(--gd-accent-fg);letter-spacing:.02em}
+.gd-card > header b{font-size:15px;color:var(--gd-fg)}
+.gd-card > header span.hint{font-size:12px;color:var(--gd-muted);margin-left:auto}
+.gd-body{padding:16px}
+
+/* 步骤 */
+.gd-step{display:flex;gap:13px;padding:14px 0;border-bottom:1px dashed var(--gd-line2)}
+.gd-step:last-child{border-bottom:0;padding-bottom:2px}
+.gd-step .n{flex:0 0 28px;height:28px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:13.5px;
+  background:rgba(255,212,0,.18);color:#ffd400;border:1px solid rgba(255,212,0,.45)}
+body:not(.dark) .gd-step .n{background:#fff3c4;color:#8a6100;border-color:#f0c000}
+.gd-step .t{font-size:14px;line-height:1.85;color:var(--gd-fg2)}
+.gd-step .t b{color:var(--gd-fg);font-weight:800}
+
+/* 行内代码 */
+.gd-code{display:inline-block;padding:2px 7px;border-radius:7px;background:var(--gd-code-bg);
+  border:1px solid var(--gd-code-line);font-family:ui-monospace,Consolas,monospace;
+  font-size:12.5px;line-height:1.5;color:var(--gd-code-fg);word-break:break-all;vertical-align:baseline}
+
+/* 说明文字 */
+.gd-note{font-size:12.5px;color:var(--gd-muted);line-height:1.75;margin-top:4px}
+
+/* 提示条 */
+.gd-callout{display:flex;gap:9px;padding:11px 13px;border-radius:11px;font-size:13px;line-height:1.75;margin-top:9px}
+.gd-callout.ok{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.45);color:#a7f3c0}
+.gd-callout.warn{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#fcd34d}
+.gd-callout.bad{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.45);color:#fda4a4}
+body:not(.dark) .gd-callout.ok{background:#e8f9ee;border-color:#9fdcb4;color:#14532d}
+body:not(.dark) .gd-callout.warn{background:#fff6e0;border-color:#f0c86a;color:#6b4700}
+body:not(.dark) .gd-callout.bad{background:#fdecec;border-color:#f2a7a7;color:#7f1d1d}
+.gd-callout .gd-code{background:rgba(0,0,0,.28);color:inherit;border-color:rgba(255,255,255,.22)}
+body:not(.dark) .gd-callout .gd-code{background:#ffffff;color:inherit;border-color:rgba(15,23,42,.18)}
+
+/* 表格 */
+.gd-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;margin-top:10px;
+  border-radius:12px;overflow:hidden;border:1px solid var(--gd-line)}
+.gd-table th{text-align:left;padding:10px 12px;background:var(--gd-card2);color:var(--gd-fg);font-weight:800;font-size:12.5px}
+.gd-table td{padding:10px 12px;border-top:1px solid var(--gd-line2);color:var(--gd-fg2);line-height:1.7}
+
+/* FAQ */
+.gd-faq{display:flex;flex-direction:column;gap:9px}
+.gd-faq details{border-radius:11px;background:var(--gd-card2);border:1px solid var(--gd-line);padding:10px 13px}
+.gd-faq summary{cursor:pointer;font-size:13.5px;font-weight:800;color:var(--gd-fg);list-style:none}
+.gd-faq summary::-webkit-details-marker{display:none}
+.gd-faq summary::before{content:"▸ ";color:var(--gd-accent)}
+.gd-faq details[open] summary::before{content:"▾ "}
+.gd-faq p{margin:9px 0 0;font-size:13px;line-height:1.8;color:var(--gd-fg2)}
+
+/* 底部 */
+.gd-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:2px}
+.gd-foot .gd-note{margin:0}
+@media (max-width:760px){ .gd-paths{grid-template-columns:1fr} }
+
+/* ===== 交互式教程（聚光灯 + 光标引导） ===== */
+#tourRoot{position:fixed;inset:0;z-index:400;display:none}
+#tourRoot.on{display:block}
+#tourHole{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(3,6,12,.72);
+  transition:left .12s linear,top .12s linear,width .12s linear,height .12s linear;pointer-events:none;border:2px solid rgba(255,212,0,.85);will-change:left,top,width,height}
+#tourRoot.instant #tourHole,#tourRoot.instant #tourCard,#tourRoot.instant #tourCursor{transition:none !important}
+#tourRoot.external #tourCursor{display:none}
+#tourCard{position:absolute;width:340px;max-width:88vw;background:#121a29;color:#e9eefb;border-radius:14px;
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.55);padding:14px 16px 12px;
+  transition:left .14s ease,top .14s ease,width .14s ease;will-change:left,top;z-index:402}
+body:not(.dark) #tourCard{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.14)}
+#tourCard .t-phase{display:none;font-size:11px;font-weight:900;letter-spacing:.04em;color:#ffd400;margin-bottom:6px}
+#tourCard .t-phase.on{display:block}
+#tourCard .t-title{font-size:15px;font-weight:900;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+#tourCard .t-text{font-size:13px;line-height:1.8;color:#c6d0e2}
+#tourCard .t-text b{color:#fff}
+body:not(.dark) #tourCard .t-text b{color:#0f172a}
+.tree{margin:8px 0 2px;padding:9px 11px;border-radius:10px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#cfe0ff;white-space:pre-wrap;overflow:hidden}
+body:not(.dark) .tree{background:#f4f7fc;border-color:rgba(15,23,42,.12);color:#1e293b}
+.tree .d{color:#ffd400}
+.tree .s{color:#7dd3fc}
+body:not(.dark) .tree .d{color:#a16207}
+body:not(.dark) .tree .s{color:#0369a1}
+.tour-badge{display:inline-block;padding:1px 7px;border-radius:6px;background:#ffd400;color:#141414;font-weight:900;font-size:11px;margin-right:4px}
+body:not(.dark) #tourCard .t-text{color:#334155}
+#tourCard .tour-cta{display:inline-flex;align-items:center;gap:7px;margin:9px 0 6px;padding:9px 14px;border-radius:10px;
+  background:#ffd400;color:#141414;font-weight:900;text-decoration:none;font-size:13px}
+#tourCard .tour-cta:hover{filter:brightness(1.06)}
+#tourCard .tour-url{font:11px/1.5 ui-monospace,Consolas,monospace;opacity:.75;word-break:break-all}
+#tourCard .t-note{display:none;margin-top:8px;padding:7px 10px;border-radius:8px;font-size:12px;
+  background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fcd34d}
+body:not(.dark) #tourCard .t-note{background:#fff6e0;border-color:#f0c86a;color:#6b4700}
+#tourCard .t-foot{display:flex;align-items:center;gap:8px;margin-top:12px}
+#tourCard .t-step{font-size:11.5px;color:#8f9cb3;margin-left:auto}
+#tourCard button{font-size:13px;padding:7px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.18);
+  background:transparent;color:inherit;font-weight:800;cursor:pointer}
+#tourCard button.primary{background:#ffd400;color:#141414;border-color:transparent}
+#tourCard button:disabled{opacity:.35;cursor:not-allowed}
+#tourExit{position:fixed;top:76px;right:16px;z-index:403;display:flex;align-items:center;gap:6px;
+  padding:9px 15px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(12,16,24,.92);
+  color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#tourExit:hover{background:#e5484d;border-color:#e5484d}
+#tourCursor{position:absolute;z-index:401;width:26px;height:26px;pointer-events:none;
+  transition:left .2s ease-out,top .2s ease-out;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+#tourCursor svg{width:100%;height:100%;display:block}
+#tourCursor .pulse{position:absolute;left:-14px;top:-14px;width:36px;height:36px;border-radius:50%;
+  border:2px solid rgba(255,212,0,.9);animation:tourPulse 1.4s ease-out infinite}
+@keyframes tourPulse{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+body.tour-lock{overflow:hidden}
+
+/* 教程选择菜单 */
+#lessonModal .mbox{max-width:620px}
+.lesson{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel);cursor:pointer;margin-bottom:9px}
+.lesson:hover{border-color:var(--ac)}
+.lesson .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;
+  background:rgba(255,212,0,.16);border:1px solid rgba(255,212,0,.4)}
+.lesson b{display:block;font-size:14px}
+.lesson span{font-size:12px;color:var(--tx2)}
+.lesson .go{margin-left:auto;font-size:12px;font-weight:900;color:var(--ac)}
+</style></head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="logo"><span class="mark">姿</span><div class="t">POSE STUDIO<small>ARBITRARY POSE</small></div></div>
+    <div class="searchwrap"><span>🔍</span><input id="q" type="search" placeholder="搜编号 / 名称 / 分类，例如 P001、站姿、趴"></div>
+    <button class="pill" id="comfyPill" title="点击启动 / 查看状态" style="cursor:pointer"><span class="dot" id="dot"></span><span id="comfy">检测中…</span></button>
+    <button class="pill" id="comfyLaunch" style="display:none;background:#ff6b6b;color:#101114;font-weight:900">▶ 启动 ComfyUI</button>
+    <button class="pill" id="comfyShutdown" style="display:none;font-weight:800" title="结束 ComfyUI 进程">■ 停止</button>
+    <button class="pill" id="comfyOpen" style="display:none;font-weight:800" title="在这里打开 ComfyUI 网页">🖥 打开网页</button>
+    <span class="grow"></span>
+    <button id="filterToggle" class="pill" style="cursor:pointer;padding:4px 12px" title="筛选">☰ 筛选</button>
+    <span class="pill" id="statPose">—</span>
+    <button class="pill" id="guideBtn" style="cursor:pointer;font-weight:900" title="安装 / 升级指南">? 指南</button>
+    <button class="pill" id="modeBtn" style="cursor:pointer;font-weight:900" title="切换 姿势库 / 自由编辑">🎨 自由编辑</button>
+    <button id="settingsBtn" class="pill" style="cursor:pointer;padding:4px 12px" title="设置">⚙ 设置</button>
+    <button id="themeBtn" class="pill" style="cursor:pointer;padding:4px 12px" title="切换白天 / 黑夜主题">☀ 白天</button>
+  </div>
+
+  <div id="tabbar">
+    <button data-tab="lib" class="on">姿势库</button>
+    <button data-tab="gen">生成</button>
+  </div>
+
+  <div class="main">
+    <section class="panel">
+      <div class="phead"><b>筛选</b><span class="hl">FILTER</span></div>
+      <div class="body">
+        <div class="sec"><h3>体系</h3><div class="chips" id="sysChips"></div></div>
+        <div class="sec"><h3>分类</h3><div class="chips" id="catChips"></div></div>
+        <div class="sec"><button id="clearFilter" style="width:100%;font-size:12px;padding:6px">清除筛选</button></div>
+        <div class="sec"><h3>提示</h3>
+          <div class="note">点卡片 → 右栏出视角条（正/侧/斜/俯/仰）。切视角图和提示词一起换。把图片直接拖进右栏任意位置也能上传。</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="gutter" id="gutterL" title="拖动调整宽度 · 双击恢复"></div>
+    <section class="panel center-panel">
+      <div class="cbar"><b>姿势库</b><span class="hl blue" id="cnt">—</span>
+        <button class="chip" id="favBtn" style="margin-left:6px">★ 收藏夹 0</button>
+        <span class="note" id="favHint"></span><span class="grow"></span>
+        <span class="note">大小</span><input type="range" id="zoom" min="96" max="240" value="134" style="width:110px;padding:0;box-shadow:none;border:0;background:transparent"><span class="note" id="zoomVal" style="width:44px;text-align:right">134px</span>
+        <span class="note" id="hint"></span></div>
+      <div class="grid" id="grid"><div class="sentinel" id="sentinel"></div></div>
+    </section>
+
+    <div class="gutter" id="gutterR" title="拖动调整宽度 · 双击恢复"></div>
+    <section class="panel" id="rightPanel" style="position:relative">
+      <div class="drop-all" id="dropAll">松手即上传</div>
+      <div class="phead"><b>生成</b><span class="hl pink">STUDIO</span><span class="grow"></span><span class="note" id="curName"></span></div>
+      <div class="rbody">
+        <div id="poseOnly">
+<div class="views" id="views"><span class="note">先在中间选一个姿势</span></div>
+
+        <div class="row" style="gap:8px;margin-bottom:2px"><span class="hl blue">图1 · 姿势</span><span class="grow"></span><span class="note" id="silHint"></span></div>
+        <div class="bigview" id="bigview"><img id="bigImg" alt="" draggable="true" data-prev=""><span class="bigtag">图1 · 姿势</span></div>
+        <div class="slots">
+          <div class="slot" id="s1"><b>图1</b><span>姿势</span><span>由左侧姿势库自动填充</span><input type="file" accept="image/*" hidden></div>
+          <div class="slot" id="s2"><b>图2</b><span>角色</span><span>点击 / 拖入</span><input type="file" accept="image/*" hidden></div>
+          <div class="slot" id="s3"><b>图3</b><span>第二人 / 衣装</span><span>双人时才需要</span><input type="file" accept="image/*" hidden></div>
+          <div class="slot" id="s4"><b>图4</b><span>背景图</span><span>选“跟随图4”时才会用到</span><input type="file" accept="image/*" hidden></div>
+        </div>
+
+        <div class="row"><span class="hl">提示词</span><span class="grow"></span>
+          <label class="lock" title="背景取自哪张参考图">背景
+            <select id="bgMode" class="mini" style="width:126px;margin-left:4px">
+              <option value="image1">跟随图1·姿势</option>
+              <option value="image2">跟随图2·角色</option>
+              <option value="image3">跟随图3</option>
+              <option value="image4">跟随图4·背景</option>
+              <option value="solid">纯色</option>
+            </select>
+          </label>
+          <span class="bgswatch" id="bgColors" style="display:none">
+            <button class="sw" data-color="浅灰" style="background:#d9d9d9" title="浅灰"></button>
+            <button class="sw" data-color="纯白" style="background:#ffffff" title="纯白"></button>
+            <button class="sw" data-color="深灰近黑" style="background:#22252b" title="深灰近黑"></button>
+            <button class="sw" data-color="米白" style="background:#f3ecdf" title="米白"></button>
+            <button class="sw" data-color="淡蓝" style="background:#cfe2f3" title="淡蓝"></button>
+            <button class="sw" data-color="淡粉" style="background:#f7d8e0" title="淡粉"></button>
+          </span>
+          <label class="lock" title="关节球处理方式">关节
+            <select id="jointMode" class="mini" style="width:132px;margin-left:4px">
+              <option value="prompt">提示词强化（推荐）</option>
+              <option value="sil">轮廓参考图（彻底）</option>
+              <option value="off">不处理</option>
+            </select>
+          </label>
+          <button class="mini" id="restorePrompt" title="恢复成姿势库里的原始提示词">还原</button>
+          <label class="lock"><input type="checkbox" id="lockP"> 锁定</label></div>
+        <textarea id="prompt" placeholder="选中姿势后自动填入"></textarea>
+        <div class="row" style="gap:6px">
+          <span class="note" style="white-space:nowrap">背景补充</span>
+          <input type="text" id="bgNote" placeholder="可留空，例如：室内木地板、暖黄光、背景虚化" style="flex:1">
+        </div>
+        <div class="note" id="bgPreview">—</div>
+        <div class="row" style="gap:6px">
+          <button id="poseOpt">✨ 让 DeepSeek 帮我优化</button>
+          <span class="note" id="poseOptMsg">—</span>
+          <span class="grow"></span>
+          <span class="note" id="poseRound"></span>
+        </div>
+        <div id="poseOptBox" style="display:none">
+          <div class="note" style="margin-bottom:4px">优化后的提示词（可编辑；只影响这一次，不会改模板）：</div>
+          <textarea id="poseOptText" style="min-height:110px"></textarea>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <input type="text" id="poseFeedback" placeholder="继续说：更贴身一点 / 换成侧面机位…" style="flex:1">
+            <button id="poseRefine">按建议再改</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button id="poseOptApply" class="primary">应用到提示词框</button>
+            <button id="poseOptDrop">放弃</button>
+          </div>
+        </div>
+
+        </div>
+<div id="freeOnly" style="display:none;flex-direction:column;gap:10px">
+          <div class="row"><span class="hl blue">自由编辑</span><span class="grow"></span>
+            <button class="mini" id="freeAdd">+ 加一张图</button></div>
+          <div class="note">上传 1–8 张参考图，顺序即 <b>&lt;image1&gt;、&lt;image2&gt;…</b>，提示词里可以直接用这些标签。</div>
+          <div id="freeSlots" class="slots"></div>
+          <div class="h">常用模板 <span class="note" style="letter-spacing:0;text-transform:none">（先按图写词，确认后再点「开始生成」）</span></div>
+          <div class="chips" id="freeTpl"></div>
+          <div class="h">画幅比例</div>
+          <div class="chips" id="freeRatio">
+            <button class="chip on" data-ratio="auto">跟随图1</button>
+            <button class="chip" data-ratio="1:1">1:1</button>
+            <button class="chip" data-ratio="3:4">3:4</button>
+            <button class="chip" data-ratio="2:3">2:3</button>
+            <button class="chip" data-ratio="9:16">9:16</button>
+            <button class="chip" data-ratio="16:9">16:9</button>
+            <button class="chip" data-ratio="4:3">4:3</button>
+          </div>
+          <div class="note" id="freeSizePreview">—</div>
+          <div class="h">提示词</div>
+          <textarea id="freePrompt" placeholder="直接写你想要的画面，例如：把<image1>的角色摆成<image2>的姿势，蓝色紧身衣，纯灰背景，全身，写实"></textarea>
+          <div class="row">
+            <button id="freeOpt" class="primary">✨ 让 DeepSeek 帮我优化</button>
+            <span class="note" id="freeOptMsg">—</span>
+          </div>
+          <div id="freeOptBox" style="display:none">
+            <div class="note" style="margin-bottom:4px">优化后的提示词（可编辑，确认后再用）：</div>
+            <textarea id="freeOptText" style="min-height:120px"></textarea>
+            <div class="row" style="margin-top:8px;gap:6px">
+              <input type="text" id="freeFeedback" placeholder="不满意就继续说：更性感一点 / 换成室内背景 / 镜头拉远…" style="flex:1">
+              <button id="freeRefine">按建议再改</button>
+            </div>
+            <div class="row" style="margin-top:6px">
+              <button id="freeOptApply" class="primary">应用到上方</button>
+              <button id="freeOptDrop">放弃</button>
+              <span class="note" id="freeRound">第 1 版</span>
+            </div>
+          </div>
+        </div>
+        <div class="h">画质档位 <span class="note" style="letter-spacing:0;text-transform:none">（按显存挑，越高越吃显存）</span></div>
+        <div class="chips" id="resChips"></div>
+        <input type="hidden" id="res" value="1536">
+        <div class="row" style="gap:6px">
+          <span class="note">张数</span>
+          <select id="count" class="mini" style="width:66px"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+          <span class="note">种子</span>
+          <input type="number" id="seed" value="0" style="width:120px;flex:0 0 auto">
+          <button id="seedDice" class="mini" title="随机一个种子">🎲</button>
+          <button id="seedUp" class="mini" title="+1">＋</button>
+          <button id="seedDown" class="mini" title="−1">－</button>
+          <select id="seedMode" class="mini" style="width:104px" title="生成后如何处理种子">
+            <option value="fixed">固定</option>
+            <option value="increment">递增 +1</option>
+            <option value="decrement">递减 −1</option>
+            <option value="random">每次随机</option>
+          </select>
+        </div>
+        <div class="goRow">
+          <button class="primary" id="go">▶ 开始生成</button>
+          <button id="stopBtn" style="display:none;background:#ff6b6b;border-color:#101114;color:#101114">■ 停止</button>
+          <button id="diagBtn" style="display:none">🔍 排查问题</button>
+        </div>
+        <div class="note" id="seedInfo">—</div>
+        <div class="note" id="calc">—</div>
+        <div class="pbar" id="pbar" style="display:none"><i id="pbarFill"></i></div>
+        <div class="note" id="pbarText" style="display:none"></div>
+        <div class="note" id="stat">—</div>
+
+        <div class="row"><span class="hl blue">结果</span></div>
+        <div class="out" id="out"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+var API = "/plugins/zove-poses/api";
+window.onerror = function(m, src, ln, col){
+  try { var s=document.getElementById('stat'); if(s) s.textContent = 'JS错误: ' + m + ' @' + ln + ':' + col; } catch(e){}
+  console.error('[zove]', m, src, ln, col);
+};
+function syncInvert(){
+  var on = document.body.classList.contains("dark") && (!window.__zvDim || window.__zvDim === "1");
+  document.body.classList.toggle("zv-invert", !!on);
+}
+function applyTheme(mode){
+  var dark = mode === "dark";
+  document.body.classList.toggle("dark", dark);
+  var b = document.getElementById("themeBtn");
+  syncInvert();
+  if(b){ b.textContent = dark ? "🌙 黑夜" : "☀ 白天"; b.title = dark ? "当前：黑夜主题（点击切到白天）" : "当前：白天主题（点击切到黑夜）"; }
+}
+function initTheme(){
+  var saved = null; try { saved = localStorage.getItem("zove.theme"); } catch(e){}
+  if(!saved) saved = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  applyTheme(saved);
+}
+document.addEventListener("click", function(e){
+  if(!e.target.closest || !e.target.closest("#themeBtn")) return;
+  var next = document.body.classList.contains("dark") ? "light" : "dark";
+  try { localStorage.setItem("zove.theme", next); } catch(err){}
+  applyTheme(next);
+}, true);
+var VIEW_ORDER = ["front","diag","side","high","low","back"];
+var VIEW_LABEL = { front:"正面", diag:"斜侧", side:"侧面", high:"俯视", low:"仰视", back:"背面" };
+
+var poses=[], filtered=[], sel=null, selView="front";
+var slots={1:null,2:null,3:null};
+var promptLocked=false, rendered=0, BATCH=60, promptCache={};
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+initTheme();
+function updateComfyUI(s){
+  var up = s && s.comfy && s.comfy.up;
+  $("dot").className = "dot " + (up ? "on" : "off");
+  $("comfy").textContent = up ? ("ComfyUI " + (s.comfy.version || "") + " :" + s.comfy.port + (s.comfy.fast ? " · 加速" : "")) : "ComfyUI 未运行";
+  $("comfyLaunch").title = ($("fastStart") && $("fastStart").checked) ? "启动（加速模式：仅核心节点）" : "启动（完整模式：加载所有自定义节点）";
+  $("comfyLaunch").style.display = up ? "none" : "inline-flex";
+  $("comfyShutdown").style.display = up ? "inline-flex" : "none";
+  $("comfyOpen").style.display = up ? "inline-flex" : "none";
+  if(s && s.comfy && s.comfy.port) window.__zovePort = s.comfy.port;
+  $("comfyShutdown").title = (s && s.comfy && s.comfy.managed) ? "停止（插件启动的进程）" : "停止（按端口结束进程）";
+  $("comfyPill").title = up ? "ComfyUI 正在运行" : "点击启动 ComfyUI";
+}
+function refreshComfy(){
+  return fetch(API+"/status").then(function(r){return r.json()}).then(updateComfyUI).catch(function(){});
+}
+refreshComfy();
+setInterval(refreshComfy, 6000);
+
+fetch(API+"/status").then(function(r){return r.json()}).then(function(s){
+  $("dot").className="dot "+(s.comfy.up?"on":"off");
+  $("comfy").textContent=s.comfy.up?("ComfyUI "+(s.comfy.version||"")+" :"+s.comfy.port):("ComfyUI 未运行 :"+s.comfy.port);
+});
+
+fetch(API+"/poses").then(function(r){return r.json()}).then(function(d){
+  poses=group(d.items||[]);
+  buildFilters(); applyFilter();
+  restoreState();
+  ready = true;
+  $("statPose").textContent=poses.length+" 个动作 · "+(d.total||0)+" 视角";
+});
+
+function group(items){
+  var map={},out=[];
+  items.forEach(function(it){
+    var m=/^(.+)_(front|diag|side|high|low|back)$/.exec(it.id);
+    var key=m?m[1]:it.id, view=m?m[2]:"front";
+    if(!map[key]){map[key]={key:key,name:it.name||"",cat:it.cat||"",system:it.system||"",views:{}};out.push(map[key]);}
+    map[key].views[view]={id:it.id,thumb:it.thumb};
+    if(!map[key].name&&it.name)map[key].name=it.name;
+  });
+  out.forEach(function(p){ if(!p.views.front){var k=Object.keys(p.views)[0]; if(k)p.views.front=p.views[k];} });
+  return out;
+}
+
+function buildFilters(){
+  var sys={},cats={};
+  poses.forEach(function(p){sys[p.system]=(sys[p.system]||0)+1;cats[p.cat]=(cats[p.cat]||0)+1});
+  var s='<button class="chip on" data-sys="">全部</button>';
+  Object.keys(sys).forEach(function(k){s+='<button class="chip" data-sys="'+esc(k)+'">'+esc(k)+' '+sys[k]+'</button>'});
+  $("sysChips").innerHTML=s;
+  var c='<button class="chip on" data-cat="">全部</button>';
+  Object.keys(cats).forEach(function(k){c+='<button class="chip" data-cat="'+esc(k)+'">'+esc(k)+' '+cats[k]+'</button>'});
+  $("catChips").innerHTML=c;
+  $("sysChips").onclick=function(e){var b=e.target.closest(".chip");if(!b)return;setChip("sysChips",b);applyFilter()};
+  $("catChips").onclick=function(e){var b=e.target.closest(".chip");if(!b)return;setChip("catChips",b);applyFilter()};
+}
+function setChip(id,btn){Array.prototype.forEach.call($(id).querySelectorAll(".chip"),function(x){x.className="chip"});btn.className="chip on"}
+$("q").oninput=function(){applyFilter()};
+$("clearFilter").onclick=function(){
+  $("q").value="";
+  setChip("sysChips", $("sysChips").querySelector('.chip'));
+  setChip("catChips", $("catChips").querySelector('.chip'));
+  applyFilter();
+};
+$("zoom").oninput=function(){
+  var v = this.value;
+  document.documentElement.style.setProperty("--card-w", v + "px");
+  var g = document.querySelector(".grid");
+  if(g) g.style.gridTemplateColumns = "repeat(auto-fill," + v + "px)";
+  var lab = document.getElementById("zoomVal");
+  if(lab) lab.textContent = v + "px";
+  try { localStorage.setItem("zove.cardw", v); } catch(e){}
+};
+try { var cw = localStorage.getItem("zove.cardw"); if(cw){ $("zoom").value = cw; document.documentElement.style.setProperty("--card-w", cw + "px"); } } catch(e){}
+$("zoom").oninput();
+
+function applyFilter(){
+  var q=($("q").value||"").trim().toLowerCase();
+  var sb=$("sysChips").querySelector(".chip.on"), cb=$("catChips").querySelector(".chip.on");
+  var sys=sb?sb.getAttribute("data-sys"):"", cat=cb?cb.getAttribute("data-cat"):"";
+  filtered=poses.filter(function(p){
+    if(favOnly && !isFav(p.key)) return false;
+    if(sys&&p.system!==sys)return false;
+    if(cat&&p.cat!==cat)return false;
+    if(!q)return true;
+    return (p.key+" "+p.name+" "+p.cat).toLowerCase().indexOf(q)>=0;
+  });
+  $("cnt").textContent=filtered.length+" 个动作";
+  $("cnt").title = "体系=" + (sys||"全部") + " · 分类=" + (cat||"全部") + (q ? " · 搜索=" + q : "");
+  $("grid").innerHTML=""; rendered=0; renderMore();
+}
+function renderMore(){
+  try { renderBatch(); } catch(e){ console.error("renderBatch", e); $("hint").textContent = "渲染出错：" + e.message; }
+}
+var favOnly = false;
+var FAV_KEY = "zove.favs";
+var favs = {};
+try { (JSON.parse(localStorage.getItem(FAV_KEY) || "[]") || []).forEach(function(k){ favs[k] = 1; }); } catch(e){}
+function isFav(key){ return !!favs[key]; }
+function favCount(){ return Object.keys(favs).length; }
+function saveFavs(){
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(Object.keys(favs))); } catch(e){}
+  updateFavBtn();
+}
+function toggleFav(key){
+  if(favs[key]) delete favs[key]; else favs[key] = 1;
+  saveFavs();
+  var card = document.querySelector('.card[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
+  if(card){
+    var st = card.querySelector(".fav");
+    card.classList.toggle("faved", isFav(key));
+    if(st){ st.classList.toggle("on", isFav(key)); st.textContent = isFav(key) ? "★" : "☆"; }
+  }
+  if(favOnly){ applyFilter(); }
+}
+function updateFavBtn(){
+  var b = $("favBtn");
+  if(b) b.textContent = "★ 收藏夹 " + favCount();
+  var hint = $("favHint");
+  if(hint) hint.textContent = favOnly ? "只显示收藏（" + favCount() + "）" : "";
+}
+
+function renderBatch(){
+  var frag=document.createDocumentFragment();
+  var end=Math.min(filtered.length,rendered+BATCH);
+  for(var i=rendered;i<end;i++){
+    var p=filtered[i], v=p.views.front||p.views[Object.keys(p.views)[0]];
+    var d=document.createElement("div");
+    d.className="card"+(sel&&sel.key===p.key?" sel":"")+(isFav(p.key)?" faved":"");
+    d.setAttribute("data-key",p.key);
+    d.innerHTML='<span class="fav'+(isFav(p.key)?' on':'')+'" data-fav="'+esc(p.key)+'" title="收藏">'+(isFav(p.key)?'★':'☆')+'</span><div class="thumb"><img loading="lazy" draggable="true" data-file="/plugins/zove-poses/api/orig?id='+encodeURIComponent(v.id)+'" data-name="'+v.id+'.png" data-thumb="'+v.thumb+'" data-thumb-name="'+v.id+'.jpg" src="'+v.thumb+'" alt=""></div><span class="cp" data-cp="/plugins/zove-poses/api/orig?id='+encodeURIComponent(v.id)+'" data-cp-name="'+v.id+'.png" title="复制图片">⧉</span><span class="badge">'+Object.keys(p.views).length+'V</span>'
+      +'<div class="cap"><span>'+esc(p.name||p.key)+'</span><span>'+esc(p.cat||"")+'</span></div>';
+    frag.appendChild(d);
+  }
+  $("grid").appendChild(frag);
+  var sen=$("sentinel"); if(sen) $("grid").appendChild(sen);
+  var news=$("grid").querySelectorAll('.thumb img');
+  for(var k=Math.max(0,news.length-BATCH);k<news.length;k++){ var im=news[k]; if(im&&im.getAttribute('data-thumb')) cacheFile(im.getAttribute('data-thumb'), im.getAttribute('data-thumb-name')); }
+  rendered=end;
+  $("hint").textContent=rendered+" / "+filtered.length;
+  var g=$("grid");
+  if(g && g.clientHeight > 0 && g.scrollHeight <= g.clientHeight + 8 && rendered < filtered.length){ setTimeout(renderBatch, 0); }
+}
+document.querySelector(".grid").addEventListener("scroll", function(){
+  var g=this;
+  if(g.scrollTop + g.clientHeight >= g.scrollHeight - 400 && rendered < filtered.length) renderMore();
+});
+$("grid").onclick=function(e){var c=e.target.closest(".card");if(!c)return;selectPose(c.getAttribute("data-key"))};
+new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting&&rendered<filtered.length)renderMore()})},
+  {root:document.querySelector(".grid"),rootMargin:"500px"}).observe($("sentinel"));
+
+function selectPose(key){
+  var p=null; for(var i=0;i<poses.length;i++) if(poses[i].key===key) p=poses[i];
+  if(!p)return;
+  sel=p;
+  Array.prototype.forEach.call($("grid").querySelectorAll(".card"),function(c){
+    c.className="card"+(c.getAttribute("data-key")===key?" sel":"");
+  });
+  $("curName").textContent=(p.name||p.key)+(p.cat?" · "+p.cat:"");
+  selView=p.views.front?"front":Object.keys(p.views)[0];
+  renderViews(); applyView(selView);
+  saveState();
+}
+function renderViews(){
+  var h="";
+  VIEW_ORDER.forEach(function(v){
+    var has=sel&&sel.views[v];
+    var vs = has ? sel.views[v] : null;
+    h+='<div class="vthumb'+(v===selView?' on':'')+(has?'':' off')+'" data-v="'+v+'"'+(has?' data-prev="/plugins/zove-poses/api/orig?id='+encodeURIComponent(vs.id)+'" data-name="'+vs.id+'.png"':'')+'>'
+      +'<div class="vi">'+(has?'<img src="'+vs.thumb+'" alt="">':'<span>—</span>')+'</div>'
+      +'<span class="vn">'+VIEW_LABEL[v]+'</span></div>';
+  });
+  $("views").innerHTML=h;
+  $("views").onclick=function(e){var b=e.target.closest(".vthumb");if(!b||b.className.indexOf("off")>=0)return;selView=b.getAttribute("data-v");renderViews();applyView(selView);saveState()};
+}
+function applyView(v){
+  if(!sel)return;
+  var item=sel.views[v]||sel.views.front; if(!item)return;
+  var pm = useSilhouette() ? "&mode=sil" : "";
+  fetch(API+"/posefile?id="+encodeURIComponent(item.id)+pm).then(function(r){return r.json()}).then(function(d){
+    if(d.file) setSlot(1,{src:item.thumb,name:item.id,file:d.file});
+    var bi=document.getElementById("bigImg"); if(bi){ bi.src="/plugins/zove-poses/api/orig?id="+encodeURIComponent(item.id); bi.setAttribute("data-file","/plugins/zove-poses/api/orig?id="+encodeURIComponent(item.id)); bi.setAttribute("data-name",item.id+".png"); }
+    else $("stat").textContent="姿势图不可用："+(d.error||"");
+  });
+  if(promptLocked)return;
+  if($("poseOptBox")) $("poseOptBox").style.display = "none";
+  if(promptCache[item.id]){$("prompt").value=promptCache[item.id];return}
+  fetch(API+"/prompt?id="+encodeURIComponent(item.id)).then(function(r){return r.json()}).then(function(d){
+    promptCache[item.id]=d.prompt||"";
+    if(!promptLocked)$("prompt").value=promptCache[item.id];
+  });
+}
+$("lockP").onchange=function(){promptLocked=this.checked; saveState();};
+$("bgMode").onchange = function(){ saveBgCfg(); updateBgUI(); };
+$("freePrompt").addEventListener("input", function(){ saveFreeState(); });
+$("res").addEventListener("change", function(){ updateFreeSizePreview(); });
+$("bgNote").addEventListener("input", function(){ saveBgCfg(); updateBgUI(); });
+
+$("jointMode").onchange = function(){
+  try { localStorage.setItem("zove.joint", this.value); } catch(e){}
+  updateJointHint();
+  if(sel) applyView(selView);
+  saveState();
+};
+function updateJointHint(){
+  var h = $("silHint"); if(!h) return;
+  var m = jointMode();
+  h.textContent = m === "sil" ? "参考图已换成轮廓（无关节球，但朝向线索变弱）" : (m === "prompt" ? "提交时自动加一句防关节球" : "");
+}
+$("prompt").addEventListener("input", function(){ saveState(); });
+
+function setSlot(i,obj){
+  slots[i]=obj; if(!restoring) saveState(); var el=$("s"+i);
+  var im=el.querySelector("img"), xx=el.querySelector(".x");
+  if(im) im.remove(); if(xx) xx.remove();
+  if(!obj){ el.className="slot"; return }
+  el.className="slot has";
+  var img=document.createElement("img"); img.src=obj.src; el.insertBefore(img,el.firstChild);
+  if(typeof updateBgUI === 'function') setTimeout(updateBgUI, 0);
+  var x=document.createElement("span"); x.className="x"; x.textContent="×"; x.title="移除"; el.appendChild(x);
+}
+function uploadFile(file,slot){
+  return new Promise(function(res){
+    var fr=new FileReader();
+    fr.onload=function(){
+      fetch(API+"/upload",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:file.name,dataUrl:fr.result})})
+      .then(function(r){return r.json()}).then(function(d){
+        if(d.error){$("stat").textContent="上传失败："+d.error;res(false);return}
+        setSlot(slot,{src:fr.result,name:file.name,file:d.file}); res(true);
+      }).catch(function(){res(false)});
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function handleFiles(files){
+  var list=Array.prototype.slice.call(files).filter(function(f){return f.type&&f.type.indexOf("image/")===0});
+  if(!list.length){$("stat").textContent="只接受图片文件";return}
+  var targets=[];
+  if(!slots[2])targets.push(2);
+  if(!slots[3])targets.push(3);
+  if(!slots[4])targets.push(4);
+  if(!targets.length){
+    $("stat").textContent = "图2/图3/图4 都已经有图了，先点 × 清掉一个再拖";
+    return;
+  }
+  var n=Math.min(list.length,targets.length);
+  $("stat").textContent="上传中… 0/"+n;
+  for(var i=0;i<n;i++){
+    await uploadFile(list[i],targets[i]);
+    $("stat").textContent="上传中… "+(i+1)+"/"+n;
+  }
+  $("stat").textContent="已上传 "+n+" 张";
+}
+[1,2,3,4].forEach(function(i){
+  var el=$("s"+i), inp=el.querySelector("input[type=file]");
+  // 图1 只能由姿势库填充，禁止点击上传与拖入
+  if(i === 1){
+    el.style.cursor = "default";
+    el.title = "图1 由左侧姿势库自动填充，不能手动上传";
+    el.addEventListener("dragover", function(e){ e.preventDefault(); e.stopPropagation(); });
+    el.addEventListener("drop", function(e){ e.preventDefault(); e.stopPropagation(); if(typeof hideDropAll==="function") hideDropAll(); $("stat").textContent = "图1 由姿势库自动填充，请把图片拖到 图2 / 图3"; });
+    return;
+  }
+  el.onclick=function(e){ if(e.target.classList && e.target.classList.contains("x")){ e.preventDefault(); e.stopPropagation(); setSlot(i,null); return } inp.click(); };
+  inp.onchange=function(){ if(inp.files&&inp.files.length) handleFiles(inp.files); inp.value=""; };
+  el.addEventListener("dragover",function(e){e.preventDefault();e.stopPropagation();el.className=el.className.replace(" drag","")+" drag"});
+  el.addEventListener("dragleave",function(){el.className=el.className.replace(" drag","")});
+  el.addEventListener("drop",function(e){
+    e.preventDefault();e.stopPropagation();
+    el.className=el.className.replace(" drag","");
+    if(typeof hideDropAll==="function") hideDropAll();
+    var f=e.dataTransfer.files; if(!f||!f.length)return;
+    uploadFile(f[0],i);
+  });
+});
+var rp=$("rightPanel"), dropAll=$("dropAll"), dropWatch=null;
+function hideDropAll(){ dropAll.className="drop-all"; clearTimeout(dropWatch); dropWatch=null; }
+function showDropAll(){ dropAll.className="drop-all on"; }
+rp.addEventListener("dragenter",function(e){ e.preventDefault(); e.stopPropagation(); showDropAll(); });
+rp.addEventListener("dragover",function(e){
+  e.preventDefault(); e.stopPropagation(); showDropAll();
+  // 看门狗：只要不再有 dragover 事件，200ms 后自动收起（拖出窗口/拖到别的应用时也能收）
+  clearTimeout(dropWatch); dropWatch=setTimeout(hideDropAll,200);
+});
+rp.addEventListener("dragleave",function(e){
+  e.preventDefault();
+  // relatedTarget 为空 = 拖出了窗口；否则只在真的离开面板时收
+  if(!e.relatedTarget || !rp.contains(e.relatedTarget)) hideDropAll();
+});
+rp.addEventListener("drop",function(e){
+  e.preventDefault(); e.stopPropagation(); hideDropAll();
+  if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+// 无论落在页面哪个位置，结束后都必须收起
+document.addEventListener("drop",function(e){ e.preventDefault(); hideDropAll(); },true);
+document.addEventListener("dragend",function(){ hideDropAll(); },true);
+document.addEventListener("dragleave",function(e){ if(!e.relatedTarget) hideDropAll(); },true);
+window.addEventListener("blur",hideDropAll);
+document.addEventListener("dragover",function(e){ e.preventDefault(); });
+
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest("[data-cp]");
+  if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  var url = b.getAttribute("data-cp"), name = b.getAttribute("data-cp-name") || "image.png";
+  var cached = fileCache[url];
+  var go = function(file){
+    if(!navigator.clipboard || !window.ClipboardItem){ $("stat").textContent = "此环境不支持复制图片"; return; }
+    navigator.clipboard.write([ new ClipboardItem({ [file.type || "image/png"]: file }) ])
+      .then(function(){ b.textContent = b.className.indexOf("cpb")>=0 ? "已复制" : "✓"; setTimeout(function(){ b.textContent = b.className.indexOf("cpb")>=0 ? "复制图片" : "⧉"; }, 1200); })
+      .catch(function(err){ $("stat").textContent = "复制失败：" + err; });
+  };
+  if(cached && cached !== "loading") return go(cached);
+  $("stat").textContent = "读取图片…";
+  fetch(url).then(function(r){return r.blob()}).then(function(bl){
+    var f = new File([bl], name, { type: bl.type || "image/png" });
+    fileCache[url] = f; go(f);
+  }).catch(function(err){ $("stat").textContent = "读取失败：" + err; });
+}, true);
+
+var MIN_L = 190, MAX_L = 560, MIN_R = 300;
+function maxRW(){ return Math.max(460, Math.round(window.innerWidth * 0.72)); }
+function applyLayout(lw, rw){
+  var root = document.documentElement.style;
+  if(lw) root.setProperty("--lw", Math.round(lw) + "px");
+  if(rw) root.setProperty("--rw", Math.round(rw) + "px");
+}
+function initLayout(){
+  var lw = 246, rw = 392;
+  try {
+    var a = localStorage.getItem("zove.lw"), b = localStorage.getItem("zove.rw");
+    if(a) lw = +a; if(b) rw = +b;
+  } catch(e){}
+  if(rw > maxRW()){ rw = maxRW(); }
+  applyLayout(lw, rw);
+  window.addEventListener("resize", function(){
+  if(TOUR && TOUR.active && TOUR.steps[TOUR.i]) tourPlace(TOUR.steps[TOUR.i]);
+    var cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--rw")) || 392;
+    if(cur > maxRW()) applyLayout(null, maxRW());
+  });
+  bindGutter("gutterL", function(){ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--lw")) || 246; },
+    function(v){ applyLayout(Math.min(MAX_L, Math.max(MIN_L, v)), null); try{ localStorage.setItem("zove.lw", Math.round(v)); }catch(e){} },
+    function(){ applyLayout(246, null); try{ localStorage.removeItem("zove.lw"); }catch(e){} });
+  bindGutter("gutterR", function(){ return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--rw")) || 392; },
+    function(v){ applyLayout(null, Math.min(maxRW(), Math.max(MIN_R, v))); try{ localStorage.setItem("zove.rw", Math.round(v)); }catch(e){} },
+    function(){ applyLayout(null, 392); try{ localStorage.removeItem("zove.rw"); }catch(e){} });
+}
+function bindGutter(id, getVal, setVal, reset){
+  var g = document.getElementById(id);
+  if(!g) return;
+  g.addEventListener("mousedown", function(e){
+    e.preventDefault();
+    var startX = e.clientX, start = getVal();
+    document.body.style.cursor = "col-resize";
+    g.classList.add("dragging");
+    function move(ev){
+      var d = ev.clientX - startX;
+      setVal(id === "gutterL" ? start + d : start - d);
+    }
+    function up(){
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      document.body.style.cursor = "";
+      g.classList.remove("dragging");
+    }
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  });
+  g.addEventListener("dblclick", reset);
+}
+
+var RES_PRESETS = [
+  { v: 768,  label: "768",  hint: "≈0.6 MP · 6GB 显存" },
+  { v: 1024, label: "1024", hint: "≈1.05 MP · 8GB 显存" },
+  { v: 1280, label: "1280", hint: "≈1.64 MP · 10–12GB 显存" },
+  { v: 1536, label: "1536", hint: "≈2.36 MP · 12–16GB 显存（推荐）" },
+  { v: 2048, label: "2048", hint: "≈4.2 MP · 20GB+ 显存" },
+  { v: 0,    label: "原图", hint: "按姿势图原始尺寸（最大，最吃显存）" }
+];
+function renderResChips(){
+  var cur = +$("res").value;
+  var h = "";
+  RES_PRESETS.forEach(function(p){
+    h += '<button class="chip' + (p.v === cur ? " on" : "") + '" data-res="' + p.v + '" title="' + p.hint + '">' + p.label + '</button>';
+  });
+  $("resChips").innerHTML = h;
+  $("resChips").onclick = function(e){
+    var b = e.target.closest(".chip"); if(!b) return;
+    $("res").value = b.getAttribute("data-res");
+    try { localStorage.setItem("zove.res", $("res").value); } catch(err) {}
+    renderResChips(); calcSize(); saveState();
+  };
+}
+var lastSeed = 0, pendingSeed = 0;
+function randSeed(){ return Math.floor(Math.random() * 9007199254740991); }
+function seedMode(){ return $("seedMode") ? $("seedMode").value : "fixed"; }
+var BG_KEY = "zove.bg";
+// ===== 自由编辑模式 =====
+var appMode = "pose";
+var freeImgs = [];
+var FREE_KEY = "zove.free";
+var freeRatio = "auto";
+function round32(v){ return Math.max(64, Math.round(v / 32) * 32); }
+function freeSize(){
+  var R = +($("res") ? $("res").value : 1536) || 1536;
+  if(freeRatio === "auto") return null;
+  var parts = freeRatio.split(":");
+  var rw = Number(parts[0]) || 1, rh = Number(parts[1]) || 1;
+  var area = R * R;
+  var k = Math.sqrt(area / (rw * rh));
+  return { width: round32(rw * k), height: round32(rh * k) };
+}
+function updateFreeSizePreview(){
+  var s = freeSize(), el = $("freeSizePreview");
+  if(!el) return;
+  if(!s){ el.textContent = "画幅跟随第一张参考图的比例（默认）"; return; }
+  el.textContent = "本次出图 " + s.width + " × " + s.height + "（面积 ≈ " + (s.width * s.height / 1e6).toFixed(2) + " MP，档位 " + (($("res") && $("res").value) || 1536) + "）";
+}
+function saveFreeState(){
+  try {
+    localStorage.setItem(FREE_KEY, JSON.stringify({
+      ratio: freeRatio,
+      prompt: ($("freePrompt") && $("freePrompt").value) || "",
+      imgs: freeImgs.map(function(x){ return { file: x.file, name: x.name }; })
+    }));
+  } catch(e){}
+}
+function restoreFreeState(){
+  var st = null;
+  try { st = JSON.parse(localStorage.getItem(FREE_KEY) || "null"); } catch(e){}
+  if(!st) return;
+  freeRatio = st.ratio || "auto";
+  if($("freePrompt") && st.prompt) $("freePrompt").value = st.prompt;
+  if(Array.isArray(st.imgs)){
+    freeImgs = st.imgs.filter(function(x){ return x && x.file; }).map(function(x){
+      return { file: x.file, name: x.name || "", src: "/plugins/zove-poses/api/input?name=" + encodeURIComponent(x.file) };
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#freeRatio .chip"), function(b){
+    b.className = "chip" + (b.getAttribute("data-ratio") === freeRatio ? " on" : "");
+  });
+  renderFreeSlots();
+  updateFreeSizePreview();
+  renderFreeTemplates();
+}
+function setMode(m){
+  appMode = (m === "free") ? "free" : "pose";
+  try { localStorage.setItem("zove.mode", appMode); } catch(e){}
+  var poseOnly = $("poseOnly"), freeOnly = $("freeOnly");
+  if(poseOnly) poseOnly.style.display = (appMode === "pose") ? "" : "none";
+  if(freeOnly) freeOnly.style.display = (appMode === "free") ? "flex" : "none";
+  $("modeBtn").textContent = (appMode === "free") ? "🖼 回到姿势库" : "🎨 自由编辑";
+  if(appMode === "free"){ renderFreeSlots(); renderFreeTemplates(); }
+  if(typeof applyResponsive === "function") applyResponsive();
+  if(window.TOUR && TOUR.active && TOUR.steps[TOUR.i]) setTimeout(function(){ tourPlace(TOUR.steps[TOUR.i]); }, 60);
+}
+function renderFreeSlots(){
+  var box = $("freeSlots"), h = "";
+  for(var i = 0; i < freeImgs.length; i++){
+    var it = freeImgs[i];
+    h += '<div class="slot has" data-fi="' + i + '">'
+      + '<b>图' + (i+1) + '</b>'
+      + (it.src ? '<img src="' + it.src + '">' : '')
+      + '<span>&lt;image' + (i+1) + '&gt;</span>'
+      + '<span class="x" data-fx="' + i + '">×</span></div>';
+  }
+  if(freeImgs.length < 8){
+    h += '<div class="slot" id="freePick"><b>+</b><span>点击 / 拖入</span></div>';
+  }
+  box.innerHTML = h;
+  var pick = $("freePick");
+  if(pick){
+    var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
+    pick.appendChild(inp);
+    pick.onclick = function(){ inp.click(); };
+    inp.onchange = function(){ if(inp.files && inp.files.length) uploadFreeFiles(inp.files); inp.value = ""; };
+    pick.addEventListener("dragover", function(e){ e.preventDefault(); e.stopPropagation(); });
+    pick.addEventListener("drop", function(e){ e.preventDefault(); e.stopPropagation(); if(e.dataTransfer.files) uploadFreeFiles(e.dataTransfer.files); });
+  }
+}
+async function uploadFreeFiles(files){
+  var list = Array.prototype.slice.call(files).filter(function(f){ return f.type && f.type.indexOf("image/") === 0; });
+  for(var i = 0; i < list.length && freeImgs.length < 8; i++){
+    var f = list[i];
+    var dataUrl = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsDataURL(f); });
+    var up = await fetch(API + "/upload", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ name: f.name, dataUrl: dataUrl }) }).then(function(r){ return r.json() });
+    if(up.file) freeImgs.push({ file: up.file, name: f.name, src: dataUrl });
+  }
+  renderFreeSlots(); saveFreeState();
+}
+var freeRound = 0;
+function callOptimize(payload, msgEl, onOk){
+  msgEl.textContent = "DeepSeek 思考中…";
+  $("freeOpt").disabled = true;
+  fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(payload) })
+    .then(function(r){ return r.json() }).then(function(d){
+      $("freeOpt").disabled = false;
+      if(d.error){ msgEl.textContent = "失败：" + d.error; return; }
+      onOk(d.text || "");
+    }).catch(function(err){ $("freeOpt").disabled = false; msgEl.textContent = "失败：" + err; });
+}
+function refineFreePrompt(){
+  var prev = ($("freeOptText").value || "").trim();
+  var fb = ($("freeFeedback").value || "").trim();
+  if(!prev){ $("freeOptMsg").textContent = "还没有可修改的版本，先做一次优化"; return; }
+  if(!fb){ $("freeOptMsg").textContent = "先写一句修改建议"; return; }
+  var n = Math.max(1, freeImgs.length || 1);
+  callOptimize({ prompt: $("freePrompt").value.trim() || prev, imageCount: n, previous: prev, feedback: fb }, $("freeOptMsg"), function(text){
+    freeRound++;
+    $("freeOptText").value = text;
+    $("freeFeedback").value = "";
+    $("freeRound").textContent = "第 " + (freeRound + 1) + " 版";
+    $("freeOptMsg").textContent = "已按建议改好，确认后应用";
+  });
+}
+
+var pendingRef = null;
+function copyToInput(file, type){
+  return fetch(API + "/topose", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ filename: file, type: type }) })
+    .then(function(r){
+      if(r.status === 405 || r.status === 404) throw new Error("插件服务端还没更新，请重启一次 DSH");
+      return r.text().then(function(txt){
+        var d = null;
+        try { d = JSON.parse(txt); } catch(e){ throw new Error("服务端无响应（HTTP " + r.status + "）"); }
+        if(d.error) throw new Error(d.error);
+        return d;
+      });
+    });
+}
+function openRefChoice(file, type){
+  pendingRef = { file: file, type: type || "output" };
+  $("toRefName").textContent = file;
+  $("toRefModal").className = "modal on";
+}
+function closeRefChoice(){ $("toRefModal").className = "modal"; pendingRef = null; }
+function addFreeRef(){
+  if(!pendingRef) return;
+  var p = pendingRef;
+  copyToInput(p.file, p.type).then(function(d){
+    closeRefChoice();
+    if(appMode !== "free") setMode("free");
+    freeImgs.push({ file: d.file, name: "生成结果", src: d.preview });
+    renderFreeSlots(); renderFreeTemplates(); saveFreeState();
+    var idx = uploadCount();
+    $("stat").textContent = "已加入参考图 图" + idx + " = <image" + idx + ">";
+  }).catch(function(err){ closeRefChoice(); $("stat").textContent = "加入参考图失败：" + err.message; });
+}
+function addPoseRef(){
+  if(!pendingRef) return;
+  var p = pendingRef;
+  copyToInput(p.file, p.type).then(function(d){
+    closeRefChoice();
+    setMode("pose");
+    var target = !slots[2] ? 2 : (!slots[3] ? 3 : 2);
+    setSlot(target, { file: d.file, name: "生成结果", src: d.preview });
+    $("stat").textContent = "已放进姿势模式 · 图" + target + "（角色参考）";
+  }).catch(function(err){ closeRefChoice(); $("stat").textContent = "发送失败：" + err.message; });
+}
+
+function addAsReference(file, type){ openRefChoice(file, type); }
+
+function refineByImage(file, type, fb){
+  var isFree = (appMode === "free");
+  var msgEl = isFree ? $("freeOptMsg") : $("poseOptMsg");
+  var boxEl = isFree ? $("freeOptBox") : $("poseOptBox");
+  var txtEl = isFree ? $("freeOptText") : $("poseOptText");
+  var roundEl = isFree ? $("freeRound") : $("poseRound");
+  var basePrompt = isFree ? ($("freePrompt").value.trim()) : ($("prompt").value.trim());
+  var n = isFree ? Math.max(1, freeImgs.length || 1) : poseRefCount();
+  var payload = { prompt: basePrompt, imageCount: n, imageFile: file, imageType: type, feedback: fb || "" };
+  callOptimize(payload, msgEl, function(text){
+    if (isFree) { freeRound = 0; } else { poseRound = 0; }
+    txtEl.value = text;
+    if (roundEl) roundEl.textContent = "第 1 版";
+    boxEl.style.display = "block";
+    msgEl.textContent = "已参考出图结果重写，确认后应用";
+  });
+}
+
+var poseRound = 0;
+function poseRefCount(){
+  var n = 0;
+  [1,2,3].forEach(function(i){ if(slots[i] && slots[i].file) n++; });
+  if(bgCfg().mode === "image4" && slots[4] && slots[4].file) n++;
+  return Math.max(1, n);
+}
+function optimizePosePrompt(){
+  var p = $("prompt").value.trim();
+  if(!p){ $("poseOptMsg").textContent = "提示词是空的，先选个姿势"; return; }
+  callOptimize({ prompt: p, imageCount: poseRefCount() }, $("poseOptMsg"), function(text){
+    poseRound = 0;
+    $("poseOptText").value = text;
+    $("poseRound").textContent = "第 1 版";
+    $("poseOptBox").style.display = "block";
+    $("poseOptMsg").textContent = "已生成，确认后应用";
+  });
+}
+function refinePosePrompt(){
+  var prev = ($("poseOptText").value || "").trim();
+  var fb = ($("poseFeedback").value || "").trim();
+  if(!prev){ $("poseOptMsg").textContent = "先做一次优化"; return; }
+  if(!fb){ $("poseOptMsg").textContent = "先写一句修改建议"; return; }
+  callOptimize({ prompt: $("prompt").value.trim() || prev, imageCount: poseRefCount(), previous: prev, feedback: fb }, $("poseOptMsg"), function(text){
+    poseRound++;
+    $("poseOptText").value = text;
+    $("poseFeedback").value = "";
+    $("poseRound").textContent = "第 " + (poseRound + 1) + " 版";
+    $("poseOptMsg").textContent = "已按建议改好，确认后应用";
+  });
+}
+
+// ===== 自由编辑常用模板 =====
+var FREE_TEMPLATES = [
+  { id: "turnaround", label: "三视图", need: 1,
+    prompt: "以<image1>的角色为唯一对象，生成一张标准的角色三视图：正面、四分之三侧面、背面并排在同一张画面上，三个角度的身高、朝向与比例一致，服装、发型、配饰与配色完全相同；纯白背景，均匀柔和的光，无投影无地面，画面里没有文字与标注。" },
+  { id: "dewatermark", label: "去水印", need: 1,
+    prompt: "以<image1>为底图，去掉画面中所有的文字、水印、logo 与浮层标记，用周围的图案与颜色自然补全被覆盖的区域；人物、姿势、构图、光影与色调保持不变，不新增任何元素，边缘过渡自然。" },
+  { id: "rebg", label: "换纯色背景", need: 1,
+    prompt: "以<image1>为底图，保留人物的姿势、服装、发型与光影不变，把背景替换成干净的浅灰色纯色背景，去掉原有背景里的全部陈设；人物边缘清晰、与背景自然分离，无地面无投影，画面里只有她一个人。" },
+  { id: "upscale", label: "高清重绘", need: 1,
+    prompt: "以<image1>为底图做高清重绘：提升清晰度与细节，皮肤质感细腻自然、发丝清晰、布料纹理可辨、线条干净锐利；构图、姿势、服装、配色与画风完全不变，不改变脸型，不新增元素。" },
+  { id: "pose", label: "姿势迁移", need: 2,
+    prompt: "把<image2>的角色摆成<image1>的姿势：身体姿态、四肢角度与镜头视角沿用<image1>；脸、发型、服装、配饰、身材比例与画风全部沿用<image2>；纯色平整背景[浅灰]，无地面无投影，画面里只有她一个人。" },
+  { id: "outfit", label: "换装", need: 2,
+    prompt: "以<image1>的角色为主体，换上<image2>中的整套服装：款式、颜色、材质与配饰细节沿用<image2>；人物的脸、发型、身材比例与画风沿用<image1>；姿势与镜头保持<image1>原样；纯色平整背景[浅灰]，无地面无投影。" },
+];
+function renderFreeTemplates(){
+  var box = $("freeTpl");
+  if(!box) return;
+  box.innerHTML = FREE_TEMPLATES.map(function(t){
+    return '<button class="chip" data-tpl="' + t.id + '" title="需要 ' + t.need + ' 张图">' + t.label + '</button>';
+  }).join("");
+}
+function uploadCount(){
+  var n = 0;
+  for(var i = 0; i < freeImgs.length; i++) if(freeImgs[i] && freeImgs[i].file) n++;
+  return n;
+}
+function applyTemplate(id){
+  var t = null;
+  for(var i = 0; i < FREE_TEMPLATES.length; i++) if(FREE_TEMPLATES[i].id === id) t = FREE_TEMPLATES[i];
+  if(!t) return;
+  var n = uploadCount();
+  if(n < t.need){ $("stat").textContent = "「" + t.label + "」需要 " + t.need + " 张参考图，先上传"; return; }
+
+  var refs = [];
+  for(var k = 0; k < freeImgs.length; k++) if(freeImgs[k] && freeImgs[k].file) refs.push({ file: freeImgs[k].file });
+  var imgs = refs.slice(0, 4).map(function(r){ return { filename: r.file, type: "input" }; });
+
+  $("freePrompt").value = t.prompt;          // 先放模板原文
+  saveFreeState();
+  $("stat").textContent = "「" + t.label + "」：正在按这 " + n + " 张图写提示词…";
+  $("freeOptMsg").textContent = "DeepSeek 正在看图为「" + t.label + "」写提示词…";
+
+  fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"},
+    body: JSON.stringify({ prompt: t.prompt, imageCount: n, imageFiles: imgs }) })
+    .then(function(r){ return r.json() }).then(function(d){
+      var finalP = d.text || t.prompt;
+      $("freePrompt").value = finalP;        // 显示真正要用的一版
+      saveFreeState();
+      freeRound = 0;
+      $("freeOptText").value = finalP;
+      $("freeRound").textContent = d.text ? "按图生成" : "模板原文";
+      $("freeOptBox").style.display = "block";
+      $("freeOptMsg").textContent = d.error
+        ? ("按图写词失败（" + d.error + "），可先用模板原文，或点「按建议再改」")
+        : "已按 " + n + " 张图写好，可以改；确认后点「开始生成」";
+      $("stat").textContent = d.text
+        ? "「" + t.label + "」提示词已按 " + n + " 张图写好，确认后点「开始生成」"
+        : "「" + t.label + "」已用模板原文，确认后点「开始生成」";
+    }).catch(function(err){
+      $("freeOptMsg").textContent = "按图写词失败：" + err.message;
+      $("stat").textContent = "「" + t.label + "」已用模板原文，确认后点「开始生成」";
+    });
+}
+
+function optimizeFreePrompt(){
+  var p = $("freePrompt").value.trim();
+  var n = Math.max(1, freeImgs.length || 1);
+  if(!p){ $("freeOptMsg").textContent = "先写点什么再优化"; return; }
+  $("freeOptMsg").textContent = "DeepSeek 思考中…";
+  $("freeOpt").disabled = true;
+  fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ prompt: p, imageCount: n }) })
+    .then(function(r){ return r.json() }).then(function(d){
+      $("freeOpt").disabled = false;
+      if(d.error){ $("freeOptMsg").textContent = "失败：" + d.error; return; }
+      $("freeOptMsg").textContent = "已生成，确认后应用";
+      $("freeOptText").value = d.text || "";
+      freeRound = 0;
+      $("freeRound").textContent = "第 1 版";
+      $("freeOptBox").style.display = "block";
+    }).catch(function(err){ $("freeOpt").disabled = false; $("freeOptMsg").textContent = "失败：" + err; });
+}
+
+function bgCfg(){
+  var mode = $("bgMode") ? $("bgMode").value : "image1";
+  var color = "浅灰";
+  try { var s = JSON.parse(localStorage.getItem(BG_KEY) || "{}"); if(s && s.mode === mode && s.color) color = s.color; } catch(e){}
+  var note = $("bgNote") ? $("bgNote").value.trim() : "";
+  return { mode: mode, color: color, note: note };
+}
+function saveBgCfg(){
+  try { localStorage.setItem(BG_KEY, JSON.stringify({ mode: $("bgMode").value, color: curColor })); } catch(e){}
+  saveState();
+}
+var curColor = "浅灰";
+function slotIndexMap(){
+  // 实际参考顺序：1→2→3→(4 仅当背景选图4)
+  var order = [1,2,3];
+  if(bgCfg().mode === "image4") order.push(4);
+  var map = {}, n = 0;
+  order.forEach(function(slot){
+    if(slots[slot] && slots[slot].file){ n++; map[slot] = n; }   // 只按“实际传入”的顺序编号
+  });
+  return map;
+}
+function bgClause(){
+  var c = bgCfg();
+  var extra = c.note ? ("，" + c.note) : "";
+  if(c.mode === "solid"){
+    return { text: "纯色平整背景[" + c.color + "]，无地面无投影" + extra, needs: null };
+  }
+  var slot = Number(String(c.mode).replace("image", ""));
+  return { text: "背景完全沿用<imageSLOT>的背景，保留其中的环境、地面、光影与色彩关系，人物与背景自然融合" + extra, needs: slot };
+}
+function applyBackground(prompt){
+  var c = bgCfg();
+  var re = /纯色平整背景\[[^\]]*\]，无地面无投影/;
+  if(!re.test(prompt)) return { ok: false, prompt: prompt, text: "" };
+  if(c.mode === "solid"){
+    var t = "纯色平整背景[" + c.color + "]，无地面无投影" + (c.note ? ("，" + c.note) : "");
+    return { ok: true, prompt: prompt.replace(re, t), text: t };
+  }
+  var map = slotIndexMap();
+  var slot = Number(String(c.mode).replace("image", ""));
+  var idx = map[slot];
+  if(!idx) return { ok: false, prompt: prompt, text: "", error: "图" + slot + " 为空，无法继承其背景" };
+  var txt = "背景完全沿用<image" + idx + ">的背景，保留其中的环境、地面、光影与色彩关系，人物与背景自然融合" + (c.note ? ("，" + c.note) : "");
+  return { ok: true, prompt: prompt.replace(re, txt), text: txt, idx: idx };
+}
+function updateBgUI(){
+  var c = bgCfg();
+  $("bgColors").style.display = (c.mode === "solid") ? "inline-flex" : "none";
+  Array.prototype.forEach.call(document.querySelectorAll("#bgColors .sw"), function(b){
+    b.className = "sw" + (b.getAttribute("data-color") === curColor ? " on" : "");
+  });
+  var r = applyBackground($("prompt").value || "纯色平整背景[浅灰]，无地面无投影");
+  var pv = $("bgPreview");
+  if(!r.ok && r.error){
+    var slotNum = Number(String(c.mode).replace("image", ""));
+    if(slotNum === 1 && !sel){
+      pv.textContent = "背景：选一个姿势后自动沿用该姿势图的背景";
+      pv.style.color = "";
+    } else {
+      pv.textContent = "背景：" + r.error; pv.style.color = "#ef4444";
+    }
+  }
+  else if(!r.ok){ pv.textContent = "背景：当前提示词没有标准背景句，提交时将跳过改写"; pv.style.color = "#f59e0b"; }
+  else { pv.textContent = "本次背景：" + r.text; pv.style.color = ""; }
+}
+
+function jointMode(){ var el = $("jointMode"); return el ? el.value : "prompt"; }
+function useSilhouette(){ return jointMode() === "sil"; }
+function useJointClause(){ return jointMode() !== "off"; }
+function isRandMode(){ return seedMode() === "random"; }
+function setSeed(v){
+  v = (v === -1) ? -1 : Math.max(0, Math.floor(v));
+  $("seed").value = v;
+  try { localStorage.setItem("zove.seed", String(v)); } catch(e){}
+  if(typeof saveState === "function") saveState();
+}
+function syncSeedField(){
+  // 随机模式：输入框固定显示 -1，表示“每次随机，种子由运行时决定”
+  if(isRandMode()){ $("seed").value = -1; $("seed").disabled = true; }
+  else { $("seed").disabled = false; if(+$("seed").value === -1) setSeed(randSeed()); }
+}
+function showSeedInfo(usedList, next){
+  if(!Array.isArray(usedList)) usedList = [usedList];
+  var m = { fixed: "固定", increment: "递增 +1", decrement: "递减 −1", random: "每次随机" }[seedMode()] || "固定";
+  var used = usedList.map(function(s){ return "<b>" + s + "</b>" }).join(" / ");
+  $("seedInfo").innerHTML = "本次种子 " + used + " · 模式 " + m + (isRandMode() ? " · 下次再随机" : "");
+}
+function afterGenerate(usedList){
+  if(!Array.isArray(usedList)) usedList = [usedList];
+  var m = seedMode(), last = usedList[usedList.length - 1] || 0, next = last;
+  if(m === "increment") next = last + 1;
+  else if(m === "decrement") next = Math.max(0, last - 1);
+  if(m === "random") { setSeed(-1); syncSeedField(); }
+  else setSeed(next);
+  showSeedInfo(usedList, next);
+}
+function initSeed(){
+  try { var s = localStorage.getItem("zove.seed"); if(s !== null) $("seed").value = s; } catch(e){}
+  if(!$("seed").value || +$("seed").value === 0) setSeed(randSeed());
+  try { var m = localStorage.getItem("zove.seedMode"); if(m) $("seedMode").value = m; } catch(e){}
+  syncSeedField();
+  var bump = function(d){ setSeed((+$("seed").value || 0) + d); pendingSeed = +$("seed").value; };
+  $("seedDice").onclick = function(){ setSeed(randSeed()); showSeedInfo(+$("seed").value, +$("seed").value); };
+  $("seedUp").onclick = function(){ bump(1); };
+  $("seedDown").onclick = function(){ bump(-1); };
+  $("seed").oninput = function(){ setSeed(+this.value || 0); };
+  $("seedMode").onchange = function(){ try { localStorage.setItem("zove.seedMode", this.value); } catch(e){} syncSeedField(); saveState(); };
+  $("seedInfo").textContent = "点 🎲 随机，或直接填数字；选「每次随机」后每张图都会换种子";
+}
+var STATE_KEY = "zove.state";
+var activePids = [], cancelled = false;
+var RESULTS_KEY = "zove.results";
+function saveResults(list){
+  try { localStorage.setItem(RESULTS_KEY, JSON.stringify(list.slice(-24))); } catch(e){}
+}
+function loadResults(){
+  try { return JSON.parse(localStorage.getItem(RESULTS_KEY) || "[]"); } catch(e){ return []; }
+}
+function renderResults(list){
+  var h = "";
+  (list || []).forEach(function(it){
+    var px = "/plugins/zove-poses/api/image?filename=" + encodeURIComponent(it.filename) + "&kind=" + encodeURIComponent(it.type || "output");
+    h += '<figure>'
+      + '<img class="dragout" data-file="' + px + '" data-name="' + esc(it.filename) + '" src="' + px + '" style="cursor:zoom-in">'
+      + '<div class="row" style="padding:4px 6px;gap:6px">'
+      + '<button class="cpb" style="flex:1" data-cp="' + px + '" data-cp-name="' + esc(it.filename) + '">复制</button>'
+      + '<button class="cpb" style="flex:1" data-openfile="' + esc(it.filename) + '">文件夹</button>'
+      + '</div>'
+      + '<div class="row" style="padding:0 6px 4px;gap:6px">'
+      + '<button class="cpb" style="flex:1" data-imgopt="' + esc(it.filename) + '" data-imgtype="' + esc(it.type || "output") + '">💬 按这张图优化</button>'
+      + '<button class="cpb" style="flex:1" data-toref="' + esc(it.filename) + '" data-toreftype="' + esc(it.type || "output") + '">↪ 作为参考</button>'
+      + '</div>'
+      + '<div class="note" style="padding:0 6px 4px">种子 ' + (it.seed != null ? it.seed : "?") + ' · ' + esc(it.filename) + '</div>'
+      + '</figure>';
+  });
+  $("out").innerHTML = h || '<div class="note">还没有结果</div>';
+  Array.prototype.forEach.call($("out").querySelectorAll("[data-file]"), function(el){ prefetch(el); });
+}
+function rememberResult(images, seed){
+  var list = loadResults();
+  for (var i = 0; i < images.length; i++) list.push({ filename: images[i].filename, type: images[i].type, seed: seed });
+  saveResults(list);
+}
+var restoring = false, ready = false;
+function saveState(){
+  if(restoring || !ready) return;
+  try {
+    var st = {
+      poseKey: sel ? sel.key : null,
+      view: selView,
+      locked: $("prompt").checked === undefined ? false : !!$("lockP").checked,
+      res: $("res").value,
+      seed: $("seed").value,
+      seedMode: $("seedMode").value,
+      slots: {
+        1: slots[1] ? { file: slots[1].file, name: slots[1].name } : null,
+        2: slots[2] ? { file: slots[2].file, name: slots[2].name } : null,
+        3: slots[3] ? { file: slots[3].file, name: slots[3].name } : null,
+      4: slots[4] ? { file: slots[4].file, name: slots[4].name } : null
+      }
+    };
+    localStorage.setItem(STATE_KEY, JSON.stringify(st));
+  } catch(e){}
+}
+function restoreState(){
+  var raw = null; try { raw = localStorage.getItem(STATE_KEY); } catch(e){}
+  if(!raw){ ready = true; return; }
+  var st; try { st = JSON.parse(raw); } catch(e){ return; }
+  restoring = true;
+  try {
+    if(st.res !== undefined && st.res !== null && st.res !== "") $("res").value = st.res;
+    if(st.seed !== undefined && st.seed !== null && st.seed !== "") $("seed").value = st.seed;
+    if(st.seedMode) $("seedMode").value = st.seedMode;
+    if(st.locked) $("lockP").checked = true;
+    [1,2,3,4].forEach(function(i){
+      var s = st.slots && st.slots[i];
+      if(s && s.file) setSlot(i, { file: s.file, name: s.name, src: "/plugins/zove-poses/api/input?name=" + encodeURIComponent(s.file) + "&t=" + Date.now() });
+    });
+    if(st.poseKey){
+      var p = null;
+      for(var i=0;i<poses.length;i++) if(poses[i].key === st.poseKey) p = poses[i];
+      if(p){
+        sel = p;
+        $("curName").textContent = (p.name||p.key) + (p.cat ? " · " + p.cat : "");
+        Array.prototype.forEach.call($("grid").querySelectorAll(".card"), function(c){
+          c.className = "card" + (c.getAttribute("data-key")===p.key ? " sel" : "");
+        });
+        selView = (st.view && p.views[st.view]) ? st.view : (p.views.front ? "front" : Object.keys(p.views)[0]);
+        renderViews();
+        applyView(selView);
+      }
+    }
+    renderResChips(); calcSize();
+  } finally {
+    restoring = false;
+    ready = true;
+  }
+}
+
+var poseW = 0, poseH = 0;
+function round32(v){ return Math.max(32, Math.round(v / 32) * 32); }
+function calcSize(){
+  var R = +$("res").value;
+  var el = $("calc");
+  if(!poseW || !poseH){ el.textContent = "选一个姿势后这里显示预计出图尺寸"; return; }
+  if(!R || R <= 0){
+    el.innerHTML = "面积基准 0 → 沿用原图尺寸：<b>" + round32(poseW) + " × " + round32(poseH) + "</b>";
+    return;
+  }
+  var k = R / Math.sqrt(poseW * poseH);
+  var w = round32(poseW * k), h = round32(poseH * k);
+  var mp = (w * h / 1e6).toFixed(2);
+  var pz = null; for(var i=0;i<RES_PRESETS.length;i++) if(RES_PRESETS[i].v === R) pz = RES_PRESETS[i];
+  el.innerHTML = "姿势图 <b>" + poseW + "×" + poseH + "</b> → 预计出图 <b>" + w + " × " + h + "</b>（" + mp + " MP）"
+    + (pz ? " · <span style=\"color:#5b6270\">" + pz.hint + "</span>" : "");
+}
+$("res").oninput = function(){ calcSize(); saveState(); };
+var bigImgEl = null;
+function bindPoseSize(){
+  bigImgEl = $("bigImg");
+  if(!bigImgEl) return;
+  bigImgEl.onload = function(){ poseW = this.naturalWidth; poseH = this.naturalHeight; calcSize(); };
+}
+bindPoseSize();
+try { var saved = localStorage.getItem('zove.res'); if(saved !== null) $('res').value = saved; } catch(e) {}
+renderResChips();
+calcSize();
+initSeed();
+initLayout();
+try { var jm = localStorage.getItem('zove.joint'); if(jm && $('jointMode')) $('jointMode').value = jm; updateJointHint(); } catch(e){}
+try { var mm = localStorage.getItem("zove.mode"); if(mm) setMode(mm); } catch(e){}
+try { restoreFreeState(); } catch(e){}
+try { var rl = loadResults(); if(rl.length) renderResults(rl); } catch(e){}
+try { if($('soundOn')) $('soundOn').checked = (localStorage.getItem('zove.sound') !== '0'); } catch(e){}
+try { initSoundUI(); } catch(e){}
+try { updateFavBtn(); } catch(e){}
+setTimeout(function(){
+  try {
+    var guideSeen = localStorage.getItem("zove.guideSeen");
+    var hwDone = localStorage.getItem("zove.hwDone");
+    var comfyDone = localStorage.getItem("zove.comfyDone");
+    if(!guideSeen && !comfyDone){ openGuide(); return; }   // 新用户：只弹指南
+    if(!hwDone){ $("hwModal").className = "modal on"; }     // 放过指南但没做过硬件检测
+  } catch(e){}
+}, 800);
+try {
+  var bgs = JSON.parse(localStorage.getItem(BG_KEY) || "{}");
+  if(bgs.mode && $("bgMode")) $("bgMode").value = bgs.mode;
+  if(bgs.color) curColor = bgs.color;
+  if(bgs.note != null && $("bgNote")) $("bgNote").value = bgs.note;
+} catch(e){}
+try { updateBgUI(); } catch(e){}
+try { window.__zvDim = localStorage.getItem('zove.dim') === '0' ? '0' : '1'; if($('dimArt')) $('dimArt').checked = window.__zvDim === '1'; syncInvert(); } catch(e){}
+try { updateJointHint(); } catch(e){}
+
+// ===== 设置 =====
+var CFG = null;
+function loadCfg(){
+  return fetch(API + "/config").then(function(r){ return r.json() }).then(function(c){
+    CFG = c;
+    $("cfgPort").value = c.comfyPort;
+    $("libInfo").textContent = (c.source === "local" ? "本地图库：" + c.libraryDir + "（已找到 " + c.localCount + " 张）" : "在线模式：缩略图与姿势图直接从远端加载，不占硬盘");
+    Array.prototype.forEach.call($("settingsModal").querySelectorAll("[data-src]"), function(b){
+      b.className = "chip" + (((c.source === "local" ? "local" : "remote") === b.getAttribute("data-src")) ? " on" : "");
+    });
+    return c;
+  });
+}
+function saveCfg(patch){
+  return fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(patch) })
+    .then(function(r){ return r.json() }).catch(function(){});
+}
+function loadFastStart(){
+  return fetch(API + "/config").then(function(r){ return r.json() }).then(function(c){
+    if($("fastStart")) $("fastStart").checked = (c.fastStart !== false);
+    if($("saveDir")) $("saveDir").value = c.saveDir || "";
+    if($("saveAuto")) $("saveAuto").checked = (c.saveAuto !== false);
+    if($("allowCache")) $("allowCache").checked = (c.allowCache !== false);
+    syncCacheBtn();
+    return c;
+  }).catch(function(){});
+}
+
+function renderModels(env){
+  var box = $("modelList");
+  if(!box) return;
+  if(!env || !env.models){ box.textContent = "无法检测（先在设置里填 ComfyUI 安装目录）"; return; }
+  var h = "";
+  var HFM = { diffusion: "https://huggingface.co/models?search=qwen_image_2.1", text_encoder: "https://huggingface.co/models?search=qwen3vl", vae: "https://huggingface.co/models?search=qwen_image_vae" };
+  env.models.forEach(function(m){
+    h += '<div style="display:flex;gap:8px;align-items:center;margin:3px 0">'
+      + '<span style="width:16px">' + (m.ok ? "\u2705" : "\u274c") + '</span>'
+      + '<span style="flex:1">' + m.label + (m.ok ? ' <b>' + m.sizeMB + ' MB</b>' : ' <b style="color:#ef4444">缺失</b>') + '</span>'
+      + (m.ok ? '<span style="color:#98a2b3;font-size:11px">' + (m.foundFile || "") + '</span>'
+              : '<a class="chip" href="' + (HFM[m.key] || "https://huggingface.co") + '" target="_blank" rel="noopener">HF</a><a class="chip" href="https://pan.quark.cn/s/fc48e27a2bed" target="_blank" rel="noopener">网盘</a>')
+      + '</div>';
+  });
+  h += '<div style="margin-top:6px">' + (env.missing ? '<b style="color:#ef4444">缺 ' + env.missing + ' 个</b>' : '<b style="color:#22c55e">三件套齐了</b>') + (env.modelsDir ? ' \u00b7 ' + env.modelsDir : '') + '</div>';
+  box.innerHTML = h;
+}
+function buildDiagPrompt(d){
+  var lines = [];
+  lines.push("我用 DSH 的「任意姿势 POSE STUDIO」插件出图失败了，帮我排查一下原因和解决步骤。");
+  lines.push("");
+  lines.push("【环境】");
+  lines.push("- ComfyUI 目录：" + (d.comfyPath || "(未绑定)"));
+  lines.push("- 端口：" + d.port + " · 在线：" + (d.comfyUp ? "是" : "否") + (d.comfyVersion ? (" · 版本：" + d.comfyVersion) : ""));
+  lines.push("- 加速启动：" + (d.fastStart ? "开（只加载核心节点）" : "关"));
+  lines.push("");
+  lines.push("【模型检测】");
+  if (d.models && d.models.length) d.models.forEach(function(m){ lines.push("- " + m.dir + " / " + m.file + " (" + m.mb + " MB)"); });
+  else lines.push("- 一个都没找到");
+  lines.push("");
+  if (d.lastError) { lines.push("【最近一次提交错误】"); lines.push(String(d.lastError).slice(0, 800)); lines.push(""); }
+  if (d.logTail) { lines.push("【ComfyUI 日志尾部】"); lines.push(String(d.logTail).slice(-3000)); }
+  return lines.join("\n");
+}
+function closeDiag(){ $("diagModal").className = "modal"; }
+function openDiag(){
+  $("diagModal").className = "modal on";
+  $("diagMsg").textContent = "正在收集信息…";
+  $("diagText").textContent = "";
+  fetch(API + "/diagnose").then(function(r){ return r.json() }).then(function(d){
+    var text = buildDiagPrompt(d);
+    window.__zoveDiag = text;
+    $("diagText").textContent = text;
+    $("diagMsg").textContent = "下面的内容可以直接发给 DeepSeek：";
+  }).catch(function(err){
+    $("diagMsg").textContent = "收集失败：" + err.message;
+  });
+}
+
+function pickComfyDir(){
+  $("stat").textContent = "已弹出选择框，请在桌面窗口里选整合包目录或 ComfyUI 目录…";
+  return fetch(API + "/pickcomfy", { method: "POST" }).then(function(r){ return r.json() }).then(function(d){
+    if(d.cancelled){ $("stat").textContent = "已取消"; return null; }
+    if(!d.ok){ $("stat").textContent = d.error || "没找到 ComfyUI"; return null; }
+    if($("cfgPath")) $("cfgPath").value = d.comfyPath;
+    $("stat").textContent = "已绑定：" + d.comfyPath;
+    return loadEnv().then(function(env){
+      if(env && env.comfyPath) $("stat").textContent = "已绑定并检测到：" + env.comfyPath;
+      return env;
+    });
+  }).catch(function(err){ $("stat").textContent = "选择失败：" + err.message; return null; });
+}
+
+function loadEnv(){
+  return fetch(API + "/env").then(function(r){ return r.json() }).then(function(env){
+    if(env.comfyPath && $("cfgPath")) $("cfgPath").value = env.comfyPath;
+    renderModels(env);
+    return env;
+  }).catch(function(){ var b=$("modelList"); if(b) b.textContent = "检测失败"; });
+}
+function renderComfy(env){
+  var b = $("comfyBody");
+  var ok = env.online && env.supportsQwen;
+  var color = ok ? "#22c55e" : "#ef4444";
+  var verLine = env.online
+    ? ('<div>ComfyUI <b>' + (env.version || "未知版本") + '</b>' + (env.supportsQwen ? ' · <b style="color:#22c55e">支持 Qwen-Image 2.1</b>' : ' · <b style="color:#ef4444">不支持 Qwen-Image 2.1</b>') + '</div>')
+    : '<div>未检测到正在运行的 ComfyUI</div>';
+  var modelLine = env.models ? env.models.map(function(m){
+    return '<div style="display:flex;gap:8px;align-items:center">' + (m.ok ? "\u2705" : "\u274c") + '<span>' + m.label + (m.ok ? ' <b>' + m.sizeMB + ' MB</b>' : ' <span style="color:#ef4444">缺失</span>') + '</span></div>';
+  }).join("") : "";
+  b.innerHTML = '<div style="line-height:1.9">' + verLine
+    + (env.comfyPath ? '<div class="note">安装目录：' + env.comfyPath + '</div>' : '')
+    + (ok ? '<div style="margin-top:10px"><b>模型</b></div>' + modelLine : '')
+    + (env.online && !env.supportsQwen
+        ? '<div class="gd-callout bad" style="margin-top:10px">这台 ComfyUI 里<b>没找到 TextEncodeQwenImage21 节点</b>，生成时会报“节点不存在”。<br>Qwen-Image 2.1 支持从 <b>0.37.0</b> 开始；升级：Manager → Update ComfyUI，或换整合包。</div>'
+          + '<div class="row" style="margin-top:8px"><button id="comfyDiag2">查看排查报告</button></div>'
+        : '')
+    + (!env.online ? '<div class="note" style="margin-top:8px">请先启动 ComfyUI 再点重试。启动参数建议带 <code>--listen 127.0.0.1</code>。</div>' : '')
+    + (ok && env.missing ? '<div class="note" style="margin-top:8px;color:#ef4444"><b>缺 ' + env.missing + ' 个模型，下载后按上面路径放进 ComfyUI 的 models 目录。</b></div>' : '')
+    + (ok && env.modelsDir ? '<div class="row" style="margin-top:8px"><button id="openModels">打开模型目录</button><span class="note">' + env.modelsDir + '</span></div>' : '')
+    + (!env.supportsQwen && env.online ? '<div class="note" style="margin-top:8px;color:#ef4444">这个版本太旧，需要升级到支持 Qwen-Image 2.1 的版本（建议 ' + env.minVersion + ' 以上）。不会升级可以直接用整合包。</div>' : '')
+    + '</div>'
+    + '<div class="row" style="margin-top:14px">'
+    + (!env.online ? '<button class="primary" id="comfyStartInline">启动 ComfyUI</button>' : '')
+    + '<a class="chip" href="' + (env.downloadUrl || "https://pan.quark.cn/s/fc48e27a2bed") + '" target="_blank" rel="noopener">下载整合包</a>'
+    + '<a class="chip" href="https://github.com/comfyanonymous/ComfyUI/releases/latest" target="_blank" rel="noopener">下载最新 ComfyUI</a>'
+    + '<span class="grow"></span>'
+    + '<button id="comfyRetry">重新检测</button>'
+    + (ok ? '<button class="primary" id="comfyDone">完成</button>' : '')
+    + '</div>';
+}
+function runComfyCheck(){
+  $("comfyBody").innerHTML = '<div class="note">检测中…</div>';
+  return fetch(API + "/env").then(function(r){ if(!r.ok) throw new Error(apiErr(r)); return r.json() }).then(function(env){ renderComfy(env); return env; })
+    .catch(function(err){ $("comfyBody").innerHTML = '<div class="note" style="color:#ef4444">检测失败：' + String(err && err.message || err) + '</div><div class="row" style="margin-top:10px"><button id="comfyRetry">重新检测</button></div>'; });
+}
+function showComfyStep(){ $("comfyModal").className = "modal on"; runComfyCheck(); }
+
+function apiErr(res){ return "接口不可用（HTTP " + res.status + "）。插件刚更新过的话，需要重启一次 DSH 才会生效。"; }
+function runHwCheck(){
+  var body = $("hwBody");
+  body.innerHTML = '<div class="note">检测中…</div>';
+  return fetch(API + "/hw").then(function(r){ if(!r.ok) throw new Error(apiErr(r)); return r.json() }).then(function(h){
+    var color = h.level === "unsupported" ? "#ef4444" : (h.level === "minimum" ? "#f59e0b" : "#22c55e");
+    var box = ""
+      + '<div style="line-height:1.9">'
+      + '<div>显卡：<b>' + (h.gpu || "未识别") + '</b>' + (h.vramGB ? " · 显存 <b>" + h.vramGB + ' GB</b>' : "") + '</div>'
+      + '<div>内存：<b>' + h.ramGB + ' GB</b>' + (h.driver ? " · 驱动 " + h.driver : "") + '</div>'
+      + '<div style="margin-top:8px;color:' + color + ';font-weight:800">' + h.advice + '</div>'
+      + (h.recommendedRes ? '<div style="margin-top:6px">推荐画质档位：<b>' + h.recommendedRes + '</b>（可随时手动改）</div>' : "")
+      + (h.error ? '<div class="note" style="margin-top:6px">' + h.error + '</div>' : "")
+      + '</div>';
+    body.innerHTML = box
+      + '<div class="row" style="margin-top:14px"><span class="grow"></span>'
+      + '<button id="hwIgnore">知道了</button>'
+      + (h.recommendedRes ? '<button class="primary" id="hwApply">用推荐档位</button>' : '')
+      + '</div>';
+    $("hwIgnore").onclick = function(){ $("hwModal").className = "modal"; try{ localStorage.setItem("zove.hwDone","1"); }catch(e){} showComfyStep(); };
+    if(h.recommendedRes && $("hwApply")) $("hwApply").onclick = function(){
+      $("res").value = h.recommendedRes;
+      try { localStorage.setItem("zove.res", String(h.recommendedRes)); } catch(e){}
+      renderResChips(); calcSize(); saveState();
+      $("hwModal").className = "modal"; try{ localStorage.setItem("zove.hwDone","1"); }catch(e){}
+      showComfyStep();
+    };
+    return h;
+  }).catch(function(err){ body.innerHTML = '<div class="note" style="color:#ef4444">检测失败：' + String(err && err.message || err) + '</div>'; });
+}
+
+var comfyStartTimer = null;
+function comfyStartPoll(t0){
+  fetch(API + "/status").then(function(r){ return r.json() }).then(function(s){
+    var msg = $("comfyProcMsg");
+    if(s.comfy.up){
+      if(msg) msg.textContent = "已启动 · ComfyUI " + (s.comfy.version || "") + " · :" + s.comfy.port;
+      if(comfyStartTimer){ clearInterval(comfyStartTimer); comfyStartTimer = null; }
+      $("dot").className = "dot on";
+      $("comfy").textContent = "ComfyUI " + (s.comfy.version || "") + " :" + s.comfy.port;
+      return;
+    }
+    var secs = Math.round((Date.now() - t0) / 1000);
+    if(msg) msg.textContent = "启动中… " + secs + "s（首次加载模型可能要 1–2 分钟）";
+    if(secs > 180 && comfyStartTimer){ clearInterval(comfyStartTimer); comfyStartTimer = null; if(msg) msg.textContent = "启动超时，看下 ComfyUI 控制台有没有报错"; }
+  }).catch(function(){});
+}
+function comfyUrl(){
+  var port = window.__zovePort || 8188;
+  return "http://127.0.0.1:" + port + "/";
+}
+function openComfyWeb(){
+  var url = comfyUrl();
+  $("comfyWebUrl").textContent = url;
+  $("comfyWebModal").className = "modal on";
+  $("comfyWebHint").textContent = "正在连接 ComfyUI…";
+  $("comfyFrame").src = "about:blank";
+  fetch(API + "/status").then(function(r){ return r.json() }).then(function(s){
+    if(!s.comfy.up){
+      $("comfyWebHint").textContent = "ComfyUI 没在运行。先回顶栏点「启动 ComfyUI」，就绪后再打开这个窗口。";
+      return;
+    }
+    $("comfyFrame").src = url;
+    $("comfyWebHint").textContent = "首次加载需要几秒；如果一直空白，点右上角「在浏览器打开」。";
+  }).catch(function(){ $("comfyFrame").src = url; });
+}
+function closeComfyWeb(){
+  $("comfyWebModal").className = "modal";
+  $("comfyFrame").src = "about:blank";
+}
+
+function doShutdown(){
+  var btn = $("comfyShutdown");
+  btn.disabled = true; btn.textContent = "停止中…";
+  fetch(API + "/comfy/stop", { method: "POST" }).then(function(r){ return r.json() }).then(function(d){
+    btn.disabled = false; btn.textContent = "■ 停止";
+    if(d.ok){ $("stat").textContent = "ComfyUI 已结束（PID " + d.pid + "）"; refreshComfy(); }
+    else { $("stat").textContent = "停止失败：" + (d.error || ""); }
+  }).catch(function(err){ btn.disabled = false; btn.textContent = "■ 停止"; $("stat").textContent = "停止失败：" + err; });
+}
+
+function launchFromTopbar(){
+  var btn = $("comfyLaunch");
+  var t0 = Date.now();
+  btn.disabled = true;
+  btn.textContent = "启动中… 0s";
+  fetch(API + "/comfy/start", { method: "POST" }).then(function(r){ return r.json() }).then(function(d){
+    if(d.error){ btn.textContent = "启动失败：" + String(d.error).slice(0, 18); btn.disabled = false; return; }
+    if(d.already){ refreshComfy(); btn.disabled = false; return; }
+    var timer = setInterval(function(){
+      var secs = Math.round((Date.now() - t0) / 1000);
+      btn.textContent = "启动中… " + secs + "s";
+      fetch(API + "/status").then(function(r){ return r.json() }).then(function(s){
+        if(s.comfy.up){
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = "▶ 启动 ComfyUI";
+          updateComfyUI(s);
+          $("stat").textContent = "ComfyUI 已就绪（" + secs + "s）";
+        } else if(secs > 180){
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = "▶ 启动 ComfyUI";
+          $("stat").textContent = "启动超时，看看 ComfyUI 控制台";
+        }
+      }).catch(function(){});
+    }, 2000);
+  }).catch(function(err){
+    btn.textContent = "启动失败";
+    btn.disabled = false;
+    $("stat").textContent = "启动失败：" + err;
+  });
+}
+
+function startComfy(){
+  var msg = $("comfyProcMsg");
+  if(msg) msg.textContent = "正在启动…";
+  fetch(API + "/comfy/start", { method: "POST" }).then(function(r){ return r.json() }).then(function(d){
+    if(d.error){ if(msg) msg.textContent = "启动失败：" + d.error; return; }
+    if(d.already){ if(msg) msg.textContent = "ComfyUI 已经在运行了"; return; }
+    if(msg) msg.textContent = "已拉起进程（PID " + d.pid + "），等待就绪…";
+    if(comfyStartTimer) clearInterval(comfyStartTimer);
+    var t0 = Date.now();
+    comfyStartTimer = setInterval(function(){ comfyStartPoll(t0); }, 2000);
+  }).catch(function(err){ if(msg) msg.textContent = "启动失败：" + err; });
+}
+
+function autoDetect(){
+  var msg = $("cfgTestMsg");
+  if(msg) msg.textContent = "正在识别…";
+  return fetch(API + "/detect").then(function(r){ return r.json() }).then(function(d){
+    if(d.found){
+      if($("cfgPort")) $("cfgPort").value = d.port;
+      if(d.comfyPath && $("cfgPath")) $("cfgPath").value = d.comfyPath;
+      if(msg) msg.textContent = "已识别 ComfyUI :" + d.port + (d.version ? " · " + d.version : "") + (d.via === "process" ? "（来自进程）" : "（端口扫描）");
+      if(d.comfyPath){
+        return fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ comfyPort: d.port, comfyPath: d.comfyPath }) })
+          .then(function(){ return loadEnv(); });
+      }
+      return fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ comfyPort: d.port }) })
+        .then(function(){ return loadEnv(); });
+    }
+    if(msg) msg.textContent = "没检测到正在运行的 ComfyUI，请先启动它";
+  }).catch(function(){ if(msg) msg.textContent = "识别失败"; });
+}
+var askResolve = null;
+function askText(title, msg, placeholder, defVal){
+  return new Promise(function(resolve){
+    askResolve = resolve;
+    $("askTitle").textContent = title;
+    $("askMsg").textContent = msg || "";
+    var inp = $("askInput");
+    inp.style.display = "block";
+    inp.placeholder = placeholder || "";
+    inp.value = defVal || "";
+    $("askModal").className = "modal on";
+    setTimeout(function(){ inp.focus(); }, 50);
+  });
+}
+function askConfirm(title, msg){
+  return new Promise(function(resolve){
+    askResolve = resolve;
+    $("askTitle").textContent = title;
+    $("askMsg").textContent = msg || "";
+    $("askInput").style.display = "none";
+    $("askModal").className = "modal on";
+  });
+}
+function askClose(val){
+  $("askModal").className = "modal";
+  var r = askResolve; askResolve = null;
+  if(r) r(val);
+}
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && TOUR.active){ tourEnd(false); return; }
+  if($("askModal").className.indexOf("on") < 0) return;
+  if(e.key === "Enter"){ e.preventDefault(); askClose($("askInput").style.display === "none" ? true : $("askInput").value); }
+  if(e.key === "Escape"){ e.preventDefault(); askClose(null); }
+});
+
+function guideGo(step){
+  var navs = document.querySelectorAll("#gdNav button[data-gd]");
+  for (var i = 0; i < navs.length; i++) navs[i].className = (navs[i].getAttribute("data-gd") === step) ? "on" : "";
+  var panels = document.querySelectorAll("#guideModal [data-gdpanel]");
+  for (var j = 0; j < panels.length; j++) panels[j].className = "gd-panel" + (panels[j].getAttribute("data-gdpanel") === step ? " on" : "");
+  var body = $("guideModal").querySelector(".mbody");
+  if (body) body.scrollTop = 0;
+}
+// ===== 交互式教程引擎 =====
+var TOUR = { steps: [], i: 0, active: false, onDone: null };
+
+var LESSONS = {
+  basic: {
+    requireMode: "pose",
+    icon: "🧭", title: "基础引导（必看）",
+    desc: "配置 ComfyUI + 出第一张图，约 2 分钟",
+    steps: [
+      { phase: "开始", title: "欢迎使用 任意姿势",
+        text: "这节教你两件事：让插件连上你的 ComfyUI，然后出第一张图。\n\n前提是你已经有能跑的 ComfyUI 和那三个模型——\n如果还没有，先学「装引擎（整合包与模型）」那节课，装完再回来。",
+        center: true },
+
+      { phase: "第一段 · 连上引擎", title: "① 先看引擎状态",
+        target: "#comfyPill",
+        text: "绿色圆点 + 版本号 = 已连上。\n如果是灰的，说明 ComfyUI 没开：点顶栏「▶ 启动 ComfyUI」，或者用你自己的启动器起来，再看这里。" },
+
+      { phase: "第一段 · 连上引擎", title: "② 打开设置（只配这一次）",
+        target: "#settingsBtn",
+        text: "绑定目录、确认模型都在，两件事一起搞定。", before: "closeSettings" },
+
+      { phase: "第一段 · 连上引擎", title: "③ 点「浏览选择…」选 ComfyUI 目录",
+        target: "#cfgPick",
+        text: "在弹出的窗口里选 ComfyUI 所在目录（选整合包外层也行，插件会自动找）。\n不用手动复制路径。", before: "openSettings" },
+
+      { phase: "第一段 · 连上引擎", title: "④ 确认三个模型都打勾",
+        target: "#modelList",
+        text: "主模型 6.8G、编码器 8.9G、VAE 0.6G，三项全绿就对了。\n有打叉的，说明模型没放对位置——去看「装引擎」那节课的模型部分。", before: "openSettings" },
+
+      { phase: "第一段 · 连上引擎", title: "⑤ 关掉设置，配置结束",
+        target: "#closeSettings",
+        text: "这一步之后就不用再进设置了。接下来开始出图。", before: "openSettings" },
+
+      { phase: "第二段 · 出第一张图", title: "⑥ 在左边选一个姿势",
+        target: ".center-panel",
+        text: "点任意一张卡，选中会黄框高亮；右上角 5V 表示这个动作有 5 个视角。", before: "closeSettings" },
+
+      { phase: "第二段 · 出第一张图", title: "⑦ 图1 自动填好了，不用管",
+        target: "#s1",
+        text: "图1 就是姿势参考图，由左边自动填。\n上面的视角条（正面/斜侧/侧面/俯视/仰视）可以换机位，图和提示词会一起换。" },
+
+      { phase: "第二段 · 出第一张图", title: "⑧ 把角色图拖到图2",
+        target: "#s2",
+        text: "图2 提供脸、发型、服装和画风——决定「长什么样」。\n双人动作就把第二个人放图3。" },
+
+      { phase: "第二段 · 出第一张图", title: "⑨ 选画质档位",
+        target: "#resChips",
+        text: "16G 显存建议 1280，12G 用 1024。数字是面积档位，不是像素边长。\n下面的「张数」是抽几张，「种子」-1 表示每次随机。", before: "scrollRight" },
+
+      { phase: "第二段 · 出第一张图", title: "⑩ 点「开始生成」",
+        target: "#go",
+        text: "第一张通常 30–90 秒，进度条会显示采样步数。\n想中途停就点旁边的「■ 停止」。" },
+
+      { phase: "第二段 · 出第一张图", title: "⑪ 结果在这里",
+        target: "#out",
+        text: "点图放大；[复制] 进剪贴板；[文件夹] 打开输出目录。\n[💬 按这张图优化] 让 DeepSeek 看图改提示词；[↪ 作为参考] 拿去继续二创。" },
+
+      { phase: "完成", title: "基础流程走完了 🎉",
+        text: "以后打开就是「选姿势 → 拖角色图 → 生成」。\n\n点「完成」会列出可选的进阶课程。",
+        center: true }
+    ]
+  },
+
+  engine: {
+    icon: "📦", title: "装引擎（整合包与模型）",
+    desc: "还没有 ComfyUI 或模型时看；已有可跳过",
+    steps: [
+      { phase: "可选课程", kind: "external", title: "这节是给「从零装」的人",
+        text: "已经装过 ComfyUI 和模型的人可以跳过这节，直接学「基础引导」。\n\n下面讲：网盘里下哪几样 → 解压到哪 → 模型放哪 → 怎么启动。",
+        center: true },
+
+      { phase: "装引擎", kind: "external", title: "① 去网盘，下这 4 样东西", center: true,
+        html: '<a class="tour-cta" href="https://pan.quark.cn/s/fc48e27a2bed" target="_blank" rel="noopener">⬇ 打开网盘下载整合包</a>' +
+              '<div class="tour-url">https://pan.quark.cn/s/fc48e27a2bed</div>' +
+              '进 <b>「Image 2.1 turbo整合包」</b> 文件夹，里面是这四样：' +
+              '<div class="tree">📁 Image 2.1 turbo整合包\n' +
+              '├─ 📁 <span class="d">整合包</span>\n' +
+              '│    └─ <span class="s">ComfyUI-Image.7z</span>  ← 3.2G 必下\n' +
+              '├─ 📁 <span class="d">模型</span>（3 个，必下）\n' +
+              '│    ├─ diffusion_models / qwen_image_2.1_turbo…\n' +
+              '│    ├─ text_encoders / qwen3vl_8b…\n' +
+              '│    └─ vae / qwen_image_2.1_vae…\n' +
+              '├─ 📁 解压软件 / <span class="s">Bandizip</span>  ← 电脑没装 7z 就下\n' +
+              '└─ 📁 系统提示词（可选，写词参考）</div>' +
+              '<b>整合包和模型是分开的</b>：7z 里只有程序，三个模型要另外下。一共约 19 G。<br>' +
+              '<span style="opacity:.85">已经有 ComfyUI 和模型？这节跳过就行。</span>' },
+
+      { phase: "装引擎", kind: "external", title: "② 解压到英文路径（别带中文）", center: true,
+        html: '用 Bandizip 或 7-Zip 解压 <b>ComfyUI-Image.7z</b>，路径里<b>不能有中文</b>：' +
+              '<div class="tree">✅ <span class="s">D:\ComfyUI-zove</span><br>❌ <span class="d">D:\我的软件\整合包</span>   ← 含中文，启动必失败</div>' +
+              '也别解压到桌面或 C 盘根目录。解压完外层能看到 <b>ComfyUI</b> 文件夹和 <b>TE启动器</b>。' },
+
+      { phase: "装引擎", kind: "external", title: "③ 把模型拖进 ComfyUI\\models", center: true,
+        html: '把网盘「模型」里的 <b>三个子文件夹整个拖进</b> 解压目录的 <b>ComfyUI\\models\\</b>，同名合并：' +
+              '<div class="tree">ComfyUI\models\<br>├─ <span class="s">diffusion_models</span>\  ← 主模型 6.8G<br>├─ <span class="s">text_encoders</span>\     ← 编码器 8.9G<br>└─ <span class="s">vae</span>\              ← VAE 0.6G</div>' +
+              '三个文件夹里各应该有一个 <b>.safetensors</b> 文件。放对了，基础引导里三项会自动打勾。' },
+
+      { phase: "装引擎", kind: "external", title: "④ 验证一下能启动（可选）", center: true,
+        html: '这一步只是<b>确认装的东西能跑</b>，不是必须一直开着。验证方式二选一：' +
+              '<div style="margin-top:8px"><b>A. 用整合包自带的启动器</b><br>' +
+              '双击 <b>TE 启动器</b> → 点「一键运行」，等出现 <span class="s">http://127.0.0.1:8188</span> 就算成功。</div>' +
+              '<div style="margin-top:6px"><b>B. 让插件启动</b><br>' +
+              '先跳过这里，去「基础引导」> 设置里绑好目录，顶栏就会出现「▶ 启动 ComfyUI」，点它更省事。</div>' +
+              '<div style="margin-top:8px;opacity:.9">✅ 看到 8188 就说明能正常跑，<b>验证完可以直接关掉</b>——后面要用的时候再开。' +
+              '（插件启动的实例，关 DSH 时会自动收掉；你自己用 TE 起的那个不受影响。）</div>' },
+
+      { phase: "装完", title: "装完就去看「基础引导」",
+        text: "引擎验证能启动、模型也放好，这节就结束了。引擎可以关着，等基础引导里绑完目录再开。\n\n基础引导会带你：绑目录 → 确认三个模型 → 出第一张图。", center: true }
+    ]
+  },
+
+  free: {
+    requireMode: "free",
+    icon: "🎨", title: "自由编辑",
+    desc: "不用姿势库，自己放 1–8 张图写提示词",
+    steps: [
+      { title: "自由编辑", text: "这里不受姿势库限制，图随便放、提示词自己写。", center: true, before: "scrollRight" },
+      { target: "#modeBtn", title: "① 切换到自由编辑", text: "点这个按钮，左侧姿势库会收起来，整块面板都给你用。" },
+      { target: "#freeSlots", title: "② 放参考图（1–8 张）", text: "顺序就是 <image1>、<image2>…，提示词里可以直接引用。有比例要求时多放几张不同角度也能帮模型认人。" },
+      { target: "#freeTpl", title: "③ 常用模板", text: "三视图 / 去水印 / 换纯色背景 / 高清重绘 / 姿势迁移 / 换装。\n点一下会让 DeepSeek 看着你的图写提示词，写好填进框里，确认后再生成。" },
+      { target: "#freeRatio", title: "④ 画幅比例", text: "默认跟随图1；也可以选 1:1、3:4、9:16、16:9，按画质档位面积换算成具体宽高。" },
+      { target: "#freeOpt", title: "⑤ DeepSeek 优化", text: "写好草稿后点它改写；结果不满意就继续提意见迭代，满意再应用。" }
+    ]
+  },
+  fav: {
+    requireMode: "pose",
+    icon: "⭐", title: "收藏与筛选",
+    desc: "常用的姿势怎么快速找到",
+    steps: [
+      { target: ".center-panel .grid", title: "① 悬停出星标", text: "鼠标移到任意姿势卡上，左上角会出现星标。点亮就是收藏（黄色实心）。" },
+      { target: "#favBtn", title: "② 收藏夹", text: "点这里只看收藏的姿势；和搜索、分类筛选可以叠加使用。" },
+      { target: "#filterToggle", title: "③ 筛选抽屉", text: "按体系（全身/半身/双人）和分类（站姿/坐姿…）过滤。默认收起，不占地方。" },
+      { target: "#zoom", title: "④ 卡片大小", text: "拖动滑块缩放卡片，数值就是当前卡片宽度。设置会记住。" }
+    ]
+  },
+  prompt: {
+    requireMode: "pose",
+    icon: "✍️", title: "提示词与优化",
+    desc: "改词、锁定、让 DeepSeek 反复改",
+    steps: [
+      { target: "#prompt", title: "① 提示词框", text: "选姿势后自动填入该视角的完整提示词，可以直接改。" },
+      { target: "#restorePrompt", title: "② 还原", text: "改乱了点这里恢复模板原文。你的修改不会影响模板本身。" },
+      { target: "#lockP", title: "③ 锁定", text: "勾上后切换视角不会覆盖你手写的提示词。" },
+      { target: "#poseOpt", title: "④ 让 DeepSeek 优化", text: "它读当前提示词和你的参考图改写；结果可以「按建议再改」反复迭代，满意再应用。" }
+    ]
+  },
+  extra: {
+    icon: "⚙️", title: "保存、提示音与排错",
+    desc: "结果存哪、完成怎么提醒、出错怎么查",
+    steps: [
+      { target: "#settingsBtn", title: "① 设置里能配这些", text: "保存目录、提示音、加速启动、离线缓存都在设置里。", before: "closeSettings" },
+      { target: "#saveDirPick", title: "② 生成图自动另存", text: "浏览选一个目录，以后每张图生成完就自动复制一份过去。", before: "openSettings" },
+      { target: "#soundTone", title: "③ 完成提示音", text: "5 种内置音色，也能上传自己的音频（≤2MB）；切到后台也能听见。", before: "openSettings" },
+      { target: "#fastStart", title: "④ 加速启动", text: "只加载核心节点，启动从约 2 分钟变 10 秒，不删除任何东西。", before: "openSettings" },
+      { target: "#diagBtn", title: "⑤ 出图失败点这里", text: "生成失败时按钮会出现；点开自动收集环境、模型、日志，复制后粘给 DeepSeek 就能排查。", before: "closeSettings", optional: true }
+    ]
+  }
+};
+
+function tourEls(){
+  return { hole: document.getElementById("tourHole"), card: document.getElementById("tourCard"),
+           cur: document.getElementById("tourCursor"), root: document.getElementById("tourRoot") };
+}
+function runBefore(name){
+  try {
+    if(name === "openSettings") openSettings();
+    else if(name === "closeSettings") closeSettings && closeSettings();
+    else if(name === "scrollRight") { var r = document.getElementById("rightPanel"); if(r) r.scrollTop = 0; }
+  } catch(e){}
+}
+function tourPlace(step){
+  var els = tourEls();
+  var target = step.target ? document.querySelector(step.target) : null;
+  var hidden = false;
+  if(target){
+    var cs = getComputedStyle(target);
+    var rect0 = target.getBoundingClientRect();
+    hidden = cs.display === "none" || cs.visibility === "hidden" || rect0.width < 2 || rect0.height < 2;
+  }
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var cardW = Math.min(step.html ? 470 : 340, vw * 0.9);
+  els.card.style.width = cardW + "px";
+  var rect = target ? target.getBoundingClientRect() : null;
+
+  if(hidden){
+    // 控件当前不可见：聚光灯收回，卡片居中并说明
+    els.hole.style.boxShadow = "none";
+    els.hole.style.width = "0px"; els.hole.style.height = "0px";
+    els.hole.style.left = (vw/2) + "px"; els.hole.style.top = (vh/2) + "px";
+    els.card.style.left = Math.max(12, (vw - cardW)/2) + "px";
+    els.card.style.top = Math.max(90, vh/2 - 110) + "px";
+    els.cur.style.display = "none";
+    var noteEl = document.getElementById("tourNote");
+    if(noteEl){ noteEl.textContent = "（这个控件在当前页面不可见，先切回对应页面再看）"; noteEl.style.display = "block"; }
+    return;
+  }
+  var noteEl2 = document.getElementById("tourNote");
+  if(noteEl2) noteEl2.style.display = "none";
+  els.cur.style.display = "";
+  if(step.center || !target || !rect || rect.width === 0 || rect.height === 0){
+    els.hole.style.width = "0px"; els.hole.style.height = "0px";
+    els.hole.style.left = (vw/2) + "px"; els.hole.style.top = (vh/2) + "px";
+    els.hole.style.boxShadow = "none";
+    els.card.style.left = Math.max(12, (vw - cardW)/2) + "px";
+    els.card.style.top = Math.max(80, vh/2 - 110) + "px";
+    els.cur.style.left = (vw/2 + 40) + "px"; els.cur.style.top = (vh/2 + 10) + "px";
+    return;
+  }
+  var pad = 8;
+  var x = Math.max(6, rect.left - pad), y = Math.max(6, rect.top - pad);
+  var w = Math.min(vw - x - 6, rect.width + pad*2), h = Math.min(vh - y - 6, rect.height + pad*2);
+  els.hole.style.boxShadow = "0 0 0 9999px rgba(3,6,12,.72)";
+  els.hole.style.left = x + "px"; els.hole.style.top = y + "px";
+  els.hole.style.width = w + "px"; els.hole.style.height = h + "px";
+
+  // 卡片：优先放目标下方，放不下放上方，再不行放左右
+  var cardH = 170;
+  var left, top;
+  if(y + h + 16 + cardH < vh){ top = y + h + 16; left = Math.min(Math.max(10, x), vw - cardW - 10); }
+  else if(y - 16 - cardH > 10){ top = y - 16 - cardH; left = Math.min(Math.max(10, x), vw - cardW - 10); }
+  else { top = Math.min(Math.max(10, y), vh - cardH - 10); left = (x + w + 16 + cardW < vw) ? x + w + 16 : Math.max(10, x - cardW - 16); }
+  els.card.style.left = left + "px";
+  els.card.style.top = top + "px";
+
+  // 避开右上角的「退出教程」
+  var ex = document.getElementById("tourExit");
+  if(ex){
+    var er = ex.getBoundingClientRect();
+    var cardH2 = els.card.offsetHeight || 180;
+    var overlapY = !(top + cardH2 < er.top || top > er.bottom);
+    var overlapX = !(left + cardW < er.left || left > er.right);
+    if(overlapX && overlapY){
+      top = Math.min(vh - cardH2 - 10, er.bottom + 10);
+      els.card.style.top = top + "px";
+    }
+  }
+
+  els.cur.style.left = (x + w - 18) + "px";
+  els.cur.style.top = (y + h - 10) + "px";
+}
+function tourShow(i){
+  if(!TOUR.active) return;
+  var step = TOUR.steps[i];
+  if(!step){ tourEnd(true); return; }
+  TOUR.i = i;
+
+  // 1) 先立刻换文案，点击马上有反馈
+  var ph = document.getElementById("tourPhase");
+  if(ph){ ph.textContent = step.phase || ""; ph.className = "t-phase" + (step.phase ? " on" : ""); }
+  var root = document.getElementById("tourRoot");
+  if(root) root.className = "on" + (step.kind === "external" ? " external" : "");
+  document.getElementById("tourTitle").textContent = step.title || "";
+  var tEl = document.getElementById("tourText");
+  if(step.html){ tEl.innerHTML = step.html; } else { tEl.textContent = step.text || ""; }
+  document.getElementById("tourStep").textContent = (i + 1) + "/" + TOUR.steps.length;
+  document.getElementById("tourPrev").disabled = (i === 0);
+  document.getElementById("tourNext").textContent = (i === TOUR.steps.length - 1) ? "完成" : "下一步";
+
+  // 2) 需要先打开/关闭面板的，动作放在这一帧做
+  if(step.before) runBefore(step.before);
+
+  // 3) 下一帧直接定位（不做平滑滚动，避免"点了没动"的错觉）
+  requestAnimationFrame(function(){
+    var el = step.target ? document.querySelector(step.target) : null;
+    if(el && el.scrollIntoView){ try { el.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch(e){} }
+    tourPlace(step);
+  });
+}
+function closeAllModalsForTour(){
+  ["guideModal","lessonModal","settingsModal","hwModal","comfyModal","diagModal","askModal","toRefModal"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el && el.className.indexOf("on") >= 0) el.className = "modal";
+  });
+}
+function tourStart(key, done){
+  var lesson = LESSONS[key];
+  if(!lesson) return;
+  closeAllModalsForTour();
+  if(lesson.requireMode){ try { setMode(lesson.requireMode); } catch(e){} }
+  TOUR.steps = lesson.steps.filter(function(s){ return !s.optional || (s.target && document.querySelector(s.target)); });
+  TOUR.i = 0; TOUR.active = true; TOUR.key = key; TOUR.onDone = done || null;
+  closeLessons();
+  var root = document.getElementById("tourRoot");
+  root.className = "on instant";
+  document.body.classList.add("tour-lock");
+  var first = TOUR.steps[0];
+  if(first && first.before) runBefore(first.before);
+  document.getElementById("tourTitle").textContent = first.title || "";
+  var ph0 = document.getElementById("tourPhase");
+  if(ph0){ ph0.textContent = first.phase || ""; ph0.className = "t-phase" + (first.phase ? " on" : ""); }
+  root.className = "on instant" + (first.kind === "external" ? " external" : "");
+  var tEl0 = document.getElementById("tourText");
+  if(first.html){ tEl0.innerHTML = first.html; } else { tEl0.textContent = first.text || ""; }
+  document.getElementById("tourStep").textContent = "1/" + TOUR.steps.length;
+  document.getElementById("tourPrev").disabled = true;
+  document.getElementById("tourNext").textContent = (TOUR.steps.length === 1) ? "完成" : "下一步";
+  tourPlace(first);
+  TOUR.i = 0;
+  setTimeout(function(){ root.className = "on" + (first.kind === "external" ? " external" : ""); }, 60);
+}
+function tourEnd(completed){
+  TOUR.active = false;
+  var root = document.getElementById("tourRoot");
+  if(root) root.className = "";
+  document.body.classList.remove("tour-lock");
+  try {
+    var done = JSON.parse(localStorage.getItem("zove.tourDone") || "{}");
+    if(completed && TOUR.key) done[TOUR.key] = 1;
+    localStorage.setItem("zove.tourDone", JSON.stringify(done));
+  } catch(e){}
+  if(TOUR.onDone) { var f = TOUR.onDone; TOUR.onDone = null; f(completed); }
+}
+function renderLessons(){
+  var box = document.getElementById("lessonList");
+  if(!box) return;
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem("zove.tourDone") || "{}"); } catch(e){}
+  box.innerHTML = Object.keys(LESSONS).map(function(k){
+    var l = LESSONS[k];
+    return '<div class="lesson" data-lesson="' + k + '">'
+      + '<div class="ic">' + l.icon + '</div>'
+      + '<div><b>' + l.title + (done[k] ? ' <span style="color:#22c55e;font-size:11px">已完成</span>' : '') + '</b>'
+      + '<span>' + l.desc + '</span></div>'
+      + '<div class="go">开始 →</div></div>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("[data-lesson]"), function(el){
+    el.onclick = function(){
+      tourStart(el.getAttribute("data-lesson"));
+    };
+  });
+}
+function openLessons(){ renderLessons(); document.getElementById("lessonModal").className = "modal on"; }
+function closeLessons(){ document.getElementById("lessonModal").className = "modal"; }
+
+function openGuide(){ $("guideModal").className = "modal on"; }
+function closeGuide(seen){ $("guideModal").className = "modal"; if(seen){ try { localStorage.setItem("zove.guideSeen", "1"); } catch(e){} } }
+
+function openSettings(){ $("settingsModal").className = "modal on"; try { initSoundUI(); } catch(e){}; loadCfg().then(function(){ autoDetect(); loadFastStart(); }); }
+function closeSettings(){ $("settingsModal").className = "modal"; }
+
+document.addEventListener("click", function(e){
+  var t = e.target;
+  if(!t || !t.closest) return;
+  if(t.closest("#settingsBtn")){ e.preventDefault(); openSettings(); return; }
+  if(t.closest("#closeSettings")){ e.preventDefault(); closeSettings(); return; }
+  if(t.closest("#settingsModal") && !t.closest(".mbox")){ closeSettings(); return; }
+  if(t.closest("#agreeCancel")){ e.preventDefault(); $("agreeModal").className = "modal"; return; }
+  var srcBtn = t.closest("[data-src]");
+  if(srcBtn){
+    e.preventDefault();
+    fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ source: srcBtn.getAttribute("data-src") }) })
+      .then(function(r){ return r.json() }).then(function(){ loadCfg(); applyFilter(); });
+    return;
+  }
+  if(t.closest("#diagBtn")){ e.preventDefault(); openDiag(); return; }
+  if(t.closest("#diagCopy")){
+    e.preventDefault();
+    var txt = window.__zoveDiag || $("diagText").textContent || "";
+    navigator.clipboard.writeText(txt).then(function(){ $("diagMsg").textContent = "已复制，去 DeepSeek 对话框 Ctrl+V 粘贴即可"; })
+      .catch(function(){ $("diagMsg").textContent = "复制失败，请手动全选下面文本框"; });
+    return;
+  }
+  if(t.closest("#diagOpenChat")){ e.preventDefault(); try { window.open("/", "_blank"); } catch(err){} return; }
+  if(t.closest("#diagComfy")){ e.preventDefault(); closeDiag(); openComfyWeb(); return; }
+  if(t.closest("#cfgPick")){ e.preventDefault(); pickComfyDir().then(function(){ autoDetect(); }); return; }
+  if(t.closest("#comfyDiag2")){ e.preventDefault(); openDiag(); return; }
+  if(t.closest("#comfyPick")){ e.preventDefault(); pickComfyDir().then(function(env){ if(env) runComfyCheck(); }); return; }
+  if(t.closest("#cfgScan")){
+    e.preventDefault();
+    $("cfgTestMsg").textContent = "扫描中…";
+    fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ comfyPath: $("cfgPath").value }) })
+      .then(function(){ return loadEnv(); }).then(function(env){
+        $("cfgTestMsg").textContent = env && env.comfyPath ? ("找到：" + env.comfyPath) : "没找到，手动填安装目录";
+      });
+    return;
+  }
+  if(t.closest("#cfgTest")){
+    e.preventDefault();
+    $("cfgTestMsg").textContent = "测试中…";
+    fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ comfyPort: +$("cfgPort").value }) })
+      .then(function(){ return fetch(API + "/status"); }).then(function(r){ return r.json() }).then(function(s){
+        $("cfgTestMsg").textContent = s.comfy.up ? ("连接成功 · ComfyUI " + (s.comfy.version || "") + " · :" + s.comfy.port) : "连不上：检查端口或先启动 ComfyUI";
+      }).catch(function(err){ $("cfgTestMsg").textContent = "测试失败：" + err; });
+    return;
+  }
+  if(t.closest("#openModels")){ e.preventDefault(); fetch(API + "/openfolder?which=models").then(function(r){ return r.json() }).then(function(d){ if(!d.ok) alert("打不开：" + (d.error || "")); }); return; }
+  if(t.closest("#comfyYes")){ e.preventDefault(); runComfyCheck(); return; }
+  if(t.closest("#comfyShutdown")){
+    e.preventDefault();
+    askConfirm("停止 ComfyUI", "确定要结束 ComfyUI 吗？正在生成的任务会中断。").then(function(ok){
+      if(!ok) return;
+      doShutdown();
+    });
+    return;
+    return;
+  }
+  var tplBtn = t.closest && t.closest("[data-tpl]");
+  if(tplBtn){ e.preventDefault(); applyTemplate(tplBtn.getAttribute("data-tpl")); return; }
+  var rt = t.closest && t.closest("#freeRatio .chip");
+  if(rt){
+    e.preventDefault();
+    freeRatio = rt.getAttribute("data-ratio");
+    Array.prototype.forEach.call(document.querySelectorAll("#freeRatio .chip"), function(b){ b.className = "chip" + (b.getAttribute("data-ratio") === freeRatio ? " on" : ""); });
+    updateFreeSizePreview(); saveFreeState();
+    return;
+  }
+  if(t.closest("#askOk")){ e.preventDefault(); var iv = $("askInput"); askClose(iv.style.display === "none" ? true : iv.value); return; }
+  if(t.closest("#askCancel")){ e.preventDefault(); askClose(null); return; }
+  var gd = t.closest("[data-gd]");
+  if(gd && t.closest("#guideModal")){ e.preventDefault(); guideGo(gd.getAttribute("data-gd")); return; }
+  var gd2 = t.closest("[data-gdpanel]");
+  if(gd2){ e.preventDefault(); guideGo(gd2.getAttribute("data-gdpanel")); return; }
+  if(t.closest("#guideBtn")){
+    e.preventDefault();
+    var doneMap = {};
+    try { doneMap = JSON.parse(localStorage.getItem("zove.tourDone") || "{}"); } catch(err){}
+    var seen = localStorage.getItem("zove.guideSeen");
+    if(!doneMap.basic && !seen){ tourStart("basic", function(ok){ openLessons(); }); }
+    else { openLessons(); }
+    return;
+  }
+  if(t.closest("#lessonDoc")){ e.preventDefault(); closeLessons(); openGuide(); return; }
+  if(t.closest("#lessonClose") || (t.closest("#lessonModal") && !t.closest(".mbox"))){ e.preventDefault(); closeLessons(); return; }
+  if(t.closest("#tourExit")){ e.preventDefault(); tourEnd(false); return; }
+  if(t.closest("#tourNext")){
+    e.preventDefault();
+    if(TOUR.i >= TOUR.steps.length - 1){ tourEnd(true); }
+    else { tourShow(TOUR.i + 1); }
+    return;
+  }
+  if(t.closest("#tourPrev")){ e.preventDefault(); if(TOUR.i > 0) tourShow(TOUR.i - 1); return; }
+  if(t.closest("#guideClose") || t.closest("#guideDone")){ e.preventDefault(); closeGuide(true); return; }
+  if(t.closest("#guideDetect2")){ e.preventDefault(); closeGuide(true); autoDetect(); openSettings(); return; }
+  if(t.closest("#guideDetect")){ e.preventDefault(); closeGuide(true); autoDetect(); openSettings(); return; }
+  if(t.closest("#modeBtn")){ e.preventDefault(); setMode(appMode === "free" ? "pose" : "free"); return; }
+  if(t.closest("#freeAdd")){ e.preventDefault(); if(freeImgs.length >= 8){ $("stat").textContent = "最多 8 张"; return; } freeImgs.push({ file: null, name: "", src: "" }); renderFreeSlots(); return; }
+  var fx = t.closest("[data-fx]");
+  if(fx){ e.preventDefault(); e.stopPropagation(); freeImgs.splice(Number(fx.getAttribute("data-fx")), 1); renderFreeSlots(); saveFreeState(); return; }
+  if(t.closest("#toRefFree")){ e.preventDefault(); addFreeRef(); return; }
+  if(t.closest("#toRefPose")){ e.preventDefault(); addPoseRef(); return; }
+  if(t.closest("#toRefCancel")){ e.preventDefault(); closeRefChoice(); return; }
+  var tp = t.closest("[data-toref]");
+  if(tp){
+    e.preventDefault();
+    addAsReference(tp.getAttribute("data-toref"), tp.getAttribute("data-toreftype") || "output");
+    return;
+  }
+  var io = t.closest("[data-imgopt]");
+  if(io){
+    e.preventDefault();
+    var file = io.getAttribute("data-imgopt");
+    var type = io.getAttribute("data-imgtype") || "output";
+    askText("按这张图优化", "这张图哪里不对？可以留空，让 DeepSeek 自己找问题。", "例如：脸崩了、腿太长、背景不够干净").then(function(fb){
+      if(fb === null) return;
+      refineByImage(file, type, fb);
+    });
+    return;
+  }
+  if(t.closest("#poseOpt")){ e.preventDefault(); optimizePosePrompt(); return; }
+  if(t.closest("#poseRefine")){ e.preventDefault(); refinePosePrompt(); return; }
+  if(t.closest("#poseOptApply")){ e.preventDefault(); $("prompt").value = $("poseOptText").value; $("poseOptBox").style.display = "none"; $("poseOptMsg").textContent = "已应用（仅本次）"; return; }
+  if(t.closest("#poseOptDrop")){ e.preventDefault(); $("poseOptBox").style.display = "none"; $("poseOptMsg").textContent = "已放弃"; return; }
+  if(t.closest("#freeOpt")){ e.preventDefault(); optimizeFreePrompt(); return; }
+  if(t.closest("#freeRefine")){ e.preventDefault(); refineFreePrompt(); return; }
+  if(t.closest("#freeOptApply")){ e.preventDefault(); $("freePrompt").value = $("freeOptText").value; $("freeOptBox").style.display = "none"; $("freeOptMsg").textContent = "已应用"; return; }
+  if(t.closest("#freeOptDrop")){ e.preventDefault(); $("freeOptBox").style.display = "none"; $("freeOptMsg").textContent = "已放弃"; return; }
+  if(t.closest("#comfyOpen")){ e.preventDefault(); openComfyWeb(); return; }
+  if(t.closest("#comfyWebClose")){ e.preventDefault(); closeComfyWeb(); return; }
+  if(t.closest("#comfyWebReload")){ e.preventDefault(); $("comfyFrame").src = comfyUrl() + "?t=" + Date.now(); return; }
+  if(t.closest("#comfyWebNewTab")){
+    e.preventDefault();
+    window.open(comfyUrl(), "_blank", "noopener");
+    return;
+  }
+  if(t.closest("#comfyLaunch")){ e.preventDefault(); launchFromTopbar(); return; }
+  if(t.closest("#comfyPill")){
+    e.preventDefault();
+    if($("comfyLaunch").style.display !== "none"){ launchFromTopbar(); }
+    else { $("stat").textContent = "ComfyUI 正在运行：" + $("comfy").textContent; }
+    return;
+  }
+  if(t.closest("#comfyOpenFromSettings")){ e.preventDefault(); closeSettings(); openComfyWeb(); return; }
+  if(t.closest("#saveDirPick")){
+    e.preventDefault();
+    $("saveDirMsg").textContent = "已弹出选择框，请在桌面窗口里选目录…";
+    fetch(API + "/pickdir", { method: "POST" }).then(function(r){ return r.json() }).then(function(d){
+      if(d.ok && d.path){
+        $("saveDir").value = d.path;
+        $("saveDirMsg").textContent = "已选择：" + d.path;
+        saveCfg({ saveDir: d.path });
+      } else { $("saveDirMsg").textContent = "已取消"; }
+    }).catch(function(err){ $("saveDirMsg").textContent = "打开选择框失败：" + err; });
+    return;
+  }
+  if(t.closest("#saveDirOpen")){
+    e.preventDefault();
+    fetch(API + "/openfolder", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ which: "save" }) })
+      .then(function(r){ return r.json() }).then(function(d){ $("saveDirMsg").textContent = d.ok ? "已打开目录" : ("打不开：" + (d.error || "目录不存在")); });
+    return;
+  }
+  if(t.closest("#allowCache")){
+    setTimeout(function(){ saveCfg({ allowCache: $("allowCache").checked }); syncCacheBtn(); }, 0);
+    return;
+  }
+  if(t.closest("#saveAuto")){ setTimeout(function(){ saveCfg({ saveAuto: $("saveAuto").checked }); }, 0); return; }
+  if(t.closest("#soundOn")){ setTimeout(function(){ try { localStorage.setItem("zove.sound", $("soundOn").checked ? "1" : "0"); } catch(e){} }, 0); return; }
+  if(t.closest("#soundTest")){ e.preventDefault(); var st = $("soundTone"); var tv = st ? st.value : null; if(tv){ try { localStorage.setItem("zove.soundTone", tv); } catch(err){} } playChime(tv || undefined); return; }
+  if(t.closest("#soundClear")){ e.preventDefault(); try { localStorage.removeItem("zove.soundCustom"); } catch(err){}; $("soundCustomMsg").textContent = "已清除"; return; }
+  if(t.closest("#soundUpload")){ e.preventDefault(); $("soundFile").click(); return; }
+  if(t.closest("#fastStart")){ setTimeout(function(){ fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ fastStart: $("fastStart").checked }) }); }, 0); return; }
+  if(t.closest("#comfyStart")){ e.preventDefault(); startComfy(); return; }
+  if(t.closest("#comfyStop")){
+    e.preventDefault();
+    fetch(API + "/comfy/stop", { method: "POST" }).then(function(r){ return r.json() }).then(function(d){
+      var msg = $("comfyProcMsg");
+      if(msg) msg.textContent = d.ok ? "已停止" : (d.error || "没停");
+    });
+    return;
+  }
+  if(t.closest("#comfyStartInline")){ e.preventDefault(); startComfy(); $("comfyModal").className = "modal on"; return; }
+  if(t.closest("#comfyRetry")){ e.preventDefault(); runComfyCheck(); return; }
+  if(t.closest("#comfyDone")){ e.preventDefault(); $("comfyModal").className = "modal"; try{ localStorage.setItem("zove.comfyDone","1"); }catch(err){} return; }
+  if(t.closest("#comfyNo")){ e.preventDefault(); $("comfyBody").innerHTML = '<div class="note" style="line-height:1.9">那就直接用整合包：里面已经包含 ComfyUI + 三个模型，解压就能用。<br>下载后用设置里的「自动检测」或手动填安装目录。</div><div class="row" style="margin-top:12px"><a class="chip" href="https://pan.quark.cn/s/fc48e27a2bed" target="_blank" rel="noopener">打开网盘</a><span class="grow"></span><button id="comfyRetry">我已装好，重新检测</button></div>'; return; }
+  if(t.closest("#hwAllow")){ e.preventDefault(); runHwCheck(); return; }
+  if(t.closest("#hwSkip")){ e.preventDefault(); $("hwModal").className = "modal"; try{ localStorage.setItem("zove.hwDone","1"); }catch(e){} return; }
+  if(t.closest("#hwCheckAgain")){ e.preventDefault(); $("hwModal").className = "modal on"; runHwCheck(); return; }
+  if(t.closest("#lbClose") || (t.closest("#lightbox") && !t.closest(".lbbox"))){ e.preventDefault(); $("lightbox").className = "modal"; $("lightboxImg").src = ""; return; }
+  if(t.closest("#lbDownload")){ e.preventDefault(); return; }
+  if(t.closest("[data-openfile]")){
+    e.preventDefault();
+    fetch(API + "/openfolder?which=output").then(function(r){ return r.json() }).then(function(d){
+      if(!d.ok) alert("打不开输出目录：" + (d.error || ""));
+    });
+    return;
+  }
+  var outImg = t.closest("#out img, #bigImg");
+  if(outImg){
+    e.preventDefault();
+    var src = outImg.getAttribute("data-file") || outImg.src;
+    var nm = outImg.getAttribute("data-name") || (outImg === $("bigImg") ? "pose.png" : "image.png");
+    $("lightboxImg").src = src;
+    $("lightboxName").textContent = nm;
+    $("lbDownload").href = src;
+    $("lbDownload").setAttribute("download", nm);
+    $("lbCopy").setAttribute("data-cp", src);
+    $("lbCopy").setAttribute("data-cp-name", nm);
+    $("lightbox").className = "modal on";
+    return;
+  }
+  if(t.closest("#filterToggle")){ e.preventDefault(); document.body.classList.toggle("zv-filter-open"); return; }
+  if(t.closest("#bgColors .sw")){
+    e.preventDefault();
+    curColor = t.getAttribute("data-color");
+    saveBgCfg(); updateBgUI();
+    return;
+  }
+  var favStar = t.closest("[data-fav]");
+  if(favStar){ e.preventDefault(); e.stopPropagation(); toggleFav(favStar.getAttribute("data-fav")); return; }
+  if(t.closest("#favBtn")){
+    e.preventDefault();
+    favOnly = !favOnly;
+    $("favBtn").className = "chip" + (favOnly ? " on" : "");
+    applyFilter(); updateFavBtn();
+    return;
+  }
+  if(t.closest("#restorePrompt")){
+    e.preventDefault();
+    if(!sel){ $("stat").textContent = "先选一个姿势"; return; }
+    var it2 = sel.views[selView] || sel.views.front;
+    if(!it2) return;
+    fetch(API + "/prompt?id=" + encodeURIComponent(it2.id)).then(function(r){ return r.json() }).then(function(d){
+      $("prompt").value = d.prompt || "";
+      promptCache[it2.id] = d.prompt || "";
+      $("stat").textContent = "已还原为姿势库原始提示词";
+    });
+    return;
+  }
+  if(t.closest("#stopBtn")){ e.preventDefault(); stopGeneration(); return; }
+  if(t.closest("#dlBtn")){
+    e.preventDefault();
+    loadCfg().then(function(c){ if(c && !c.disclaimer){ $("agreeModal").className = "modal on"; } else { startDownload(); } });
+    return;
+  }
+  if(t.closest("#agreeOk")){
+    e.preventDefault();
+    fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ disclaimer: true }) })
+      .then(function(){ $("agreeModal").className = "modal"; startDownload(); });
+    return;
+  }
+  if(t.closest("#dimArt")){
+    setTimeout(function(){
+      window.__zvDim = $("dimArt").checked ? "1" : "0";
+      try { localStorage.setItem("zove.dim", window.__zvDim); } catch(e){}
+      syncInvert();
+    }, 0);
+    return;
+  }
+  if(t.closest("#agreeChk")){
+    $("agreeOk").disabled = !$("agreeChk").checked;
+    return;
+  }
+}, true);
+
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape"){ closeSettings(); var a=$("agreeModal"); if(a) a.className="modal"; var lb=$("lightbox"); if(lb){ lb.className="modal"; $("lightboxImg").src=""; }
+  var cw=$("comfyWebModal"); if(cw && cw.className.indexOf("on")>=0){ closeComfyWeb(); } }
+});
+
+function stopGeneration(){
+  if(!activePids.length){ $("stopBtn").style.display = "none"; return; }
+  cancelled = true;
+  if(genState){ genState.stop = true; genState = null; }
+  stopProgressPolling();
+  clearPending();
+  $("stat").textContent = "正在停止…";
+  fetch(API + "/cancel", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ pids: activePids }) })
+    .then(function(r){ return r.json() }).then(function(d){
+      $("stat").textContent = d.interrupted ? "已发出中断" : "已从队列移除";
+      $("go").disabled = false;
+      $("stopBtn").style.display = "none";
+    }).catch(function(){
+      $("stat").textContent = "取消失败，ComfyUI 可能已掉线";
+      $("go").disabled = false;
+      $("stopBtn").style.display = "none";
+    });
+}
+
+function syncCacheBtn(){
+  var on = $("allowCache") ? $("allowCache").checked : true;
+  if($("dlBtn")){ $("dlBtn").disabled = !on; $("dlBtn").title = on ? "" : "离线缓存已在设置里关闭"; }
+}
+function startDownload(){
+  $("dlMsg").textContent = "开始下载…";
+  fetch(API + "/library/download", { method:"POST" }).then(function(r){ return r.json() }).then(function(d){
+    if(d.error){ $("dlMsg").textContent = d.error; return; }
+    pollDownload();
+  });
+}
+function pollDownload(){
+  fetch(API + "/library/progress").then(function(r){ return r.json() }).then(function(p){
+    if(p.running){
+      var pct = p.total ? Math.round(p.done * 100 / p.total) : 0;
+      $("dlMsg").textContent = "下载中 " + p.done + "/" + p.total + "（" + pct + "%）失败 " + p.failed;
+      setTimeout(pollDownload, 1500);
+    } else {
+      $("dlMsg").textContent = "下载完成：成功 " + p.done + " 张，失败 " + p.failed + " 张";
+      loadCfg();
+    }
+  });
+}
+
+$("go").onclick=function(){
+  if(appMode === "free"){
+    var fRefs = [];
+    for(var fi = 0; fi < freeImgs.length; fi++){ if(freeImgs[fi] && freeImgs[fi].file) fRefs.push({ file: freeImgs[fi].file }); }
+    if(!fRefs.length){ $("stat").textContent = "自由编辑至少要传 1 张图"; return; }
+    if(!$("freePrompt").value.trim()){ $("stat").textContent = "自由编辑要先写提示词"; return; }
+    runFreeGeneration(fRefs, $("freePrompt").value.trim());
+    return;
+  }
+  var useFour = bgCfg().mode === "image4";
+  var refOrder = [1,2,3]; if(useFour) refOrder.push(4);
+  var refs=[];
+  refOrder.forEach(function(i){ if(slots[i] && slots[i].file) refs.push({file: slots[i].file}); });
+  if(!refs.length){ $("stat").textContent="至少上传 1 张图"; return; }
+  if($("comfyLaunch") && $("comfyLaunch").style.display !== "none"){
+    askConfirm("ComfyUI 未运行", "现在启动它吗？加速模式下约 10 秒，完整模式可能要 1–2 分钟。").then(function(ok){
+      if(ok) launchFromTopbar();
+    });
+    return;
+  }
+  var n = +($("count") ? $("count").value : 1);
+  var m = seedMode();
+  var base = +$("seed").value;
+  if(m === "random" || base < 0){ base = randSeed(); }
+  var seeds = [];
+  for(var i=0;i<n;i++){
+    if(m === "increment") seeds.push(base + i);
+    else if(m === "decrement") seeds.push(Math.max(0, base - i));
+    else if(m === "random") seeds.push(i === 0 ? base : randSeed());
+    else seeds.push(base);
+  }
+  var JClause = "；画面里的她是一个完整的人：肩膀、手肘、手腕、膝盖与脚踝都是连续的皮肤和衣物，没有图1里那种圆形的关节球、圆环与接缝。";
+  var bgRes = applyBackground($("prompt").value);
+  if(!bgRes.ok && bgRes.error){ $("stat").textContent = "背景设置有问题：" + bgRes.error; return; }
+  if(!bgRes.ok){ $("stat").textContent = "提示：「提示词里没有标准背景句，本次跳过背景改写」"; }
+  var finalPrompt = bgRes.prompt + (useJointClause() ? JClause : "");
+  $("go").disabled = true;
+  cancelled = false; activePids = [];
+  curShot = 1; totalShots = n;
+  setBar(0, "已提交，等待开始…");
+  startProgressPolling();
+  $("stopBtn").style.display = "inline-block";
+  $("stat").textContent = "排队 0/" + n + "…";
+  var pids = [];
+  var chain = Promise.resolve();
+  seeds.forEach(function(sd, idx){
+    chain = chain.then(function(){
+      return fetch(API+"/generate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+        refs:refs,prompt:finalPrompt,resolution:+$("res").value,seed:sd
+      })}).then(function(r){return r.json()}).then(function(d){
+        if(d.error){ $("stat").textContent = "第 "+(idx+1)+" 张失败："; return; }
+        pids.push({ pid: d.prompt_id, seed: sd });
+        activePids.push(d.prompt_id);
+        $("stat").textContent = "排队 " + pids.length + "/" + n + "…";
+      });
+    });
+  });
+  chain.then(function(){
+    if(!pids.length){ $("stat").textContent = "全部提交失败"; $("go").disabled = false; showDiagBtn("全部提交失败"); return; }
+    lastSeed = pendingSeed = seeds[0];
+    startGeneration(pids);
+  });
+};
+
+var hp = null, hpTimer = null, hpUrl = "";
+function showPrev(url, x, y, label){
+  if(!hp) hp = $("hoverprev");
+  if(hpUrl !== url){ $("hoverprevImg").src = url; hpUrl = url; }
+  $("hoverprevT").textContent = label || "";
+  hp.style.display = "block";
+  var w = hp.offsetWidth, h = hp.offsetHeight;
+  var left = x + 18, top = y - h / 2;
+  if(left + w > innerWidth - 8) left = x - w - 18;
+  if(left < 8) left = 8;
+  if(top < 8) top = 8;
+  if(top + h > innerHeight - 8) top = innerHeight - h - 8;
+  hp.style.left = left + "px"; hp.style.top = top + "px";
+}
+function hidePrev(){ if(hp) hp.style.display = "none"; hpUrl = ""; }
+document.addEventListener("mouseover", function(e){
+  var el = e.target.closest && e.target.closest("[data-prev]");
+  if(!el) return;
+  var url = el.getAttribute("data-prev");
+  if(!url) return;
+  clearTimeout(hpTimer);
+  var label = el.getAttribute("data-name") || el.textContent || "";
+  hpTimer = setTimeout(function(){ showPrev(url, e.clientX, e.clientY, label); }, 320);
+}, true);
+document.addEventListener("mousemove", function(e){
+  var el = e.target.closest && e.target.closest("[data-prev]");
+  if(!el || !hp || hp.style.display !== "block") return;
+  var w = hp.offsetWidth, h = hp.offsetHeight, left = e.clientX + 18, top = e.clientY - h/2;
+  if(left + w > innerWidth - 8) left = e.clientX - w - 18;
+  if(left < 8) left = 8;
+  if(top < 8) top = 8;
+  if(top + h > innerHeight - 8) top = innerHeight - h - 8;
+  hp.style.left = left + "px"; hp.style.top = top + "px";
+}, true);
+document.addEventListener("mouseout", function(e){
+  var el = e.target.closest && e.target.closest("[data-prev]");
+  if(!el) return;
+  clearTimeout(hpTimer); hidePrev();
+}, true);
+document.addEventListener("scroll", hidePrev, true);
+
+var fileCache = {};
+function cacheFile(url, name, type){
+  if(!url) return;
+  if(fileCache[url] && fileCache[url] !== "loading") return;
+  if(fileCache[url] === "loading") return;
+  fileCache[url] = "loading";
+  fetch(url).then(function(r){ return r.blob() }).then(function(b){
+    fileCache[url] = new File([b], name || "image.png", { type: b.type || type || "image/png" });
+  }).catch(function(){ delete fileCache[url]; });
+}
+function prefetch(el){
+  var url = el.getAttribute("data-file");
+  if(!url) return;
+  cacheFile(url, el.getAttribute("data-name") || "image.png");
+}
+function bestFile(el){
+  var url = el.getAttribute("data-file");
+  var name = el.getAttribute("data-name") || "image.png";
+  var c = url ? fileCache[url] : null;
+  if(c && c !== "loading") return c;
+  var turl = el.getAttribute("data-thumb");
+  var tname = el.getAttribute("data-thumb-name") || "thumb.jpg";
+  var t = turl ? fileCache[turl] : null;
+  if(t && t !== "loading") return t;
+  return null;
+}
+document.addEventListener("mouseover", function(e){
+  var el = e.target.closest && e.target.closest("[data-file]");
+  if(el) prefetch(el);
+}, true);
+document.addEventListener("dragstart", function(e){
+  var el = e.target.closest && e.target.closest("[data-file]");
+  if(!el) return;
+  var f = bestFile(el);
+  if(f && e.dataTransfer){
+    e.dataTransfer.clearData();
+    e.dataTransfer.items.add(f);
+    e.dataTransfer.effectAllowed = "copy";
+    e.dataTransfer.setData("DownloadURL", (f.type || "image/png") + ":" + f.name + ":" + URL.createObjectURL(f));
+    return;
+  }
+  if(e.dataTransfer){
+    e.dataTransfer.setData("text/uri-list", new URL(url, location.origin).href);
+    e.dataTransfer.setData("text/plain", new URL(url, location.origin).href);
+    e.dataTransfer.effectAllowed = "copy";
+  }
+  prefetch(el);
+}, true);
+
+var PENDING_KEY = "zove.pending";
+function savePending(items){
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(items.map(function(x){ return { pid: x.pid, seed: x.seed, ts: Date.now() }; }))); } catch(e){}
+}
+function clearPending(){ try { localStorage.removeItem(PENDING_KEY); } catch(e){} }
+function readPending(){
+  try {
+    var a = JSON.parse(localStorage.getItem(PENDING_KEY) || "[]");
+    var now = Date.now();
+    return a.filter(function(x){ return x && x.pid && (now - (x.ts || 0) < 6 * 3600 * 1000); });
+  } catch(e){ return []; }
+}
+
+var genState = null;
+function runFreeGeneration(refs, prompt){
+  var n = +($("count") ? $("count").value : 1);
+  var m = seedMode();
+  var base = +$("seed").value;
+  if(m === "random" || base < 0){ base = randSeed(); }
+  var seeds = [];
+  for(var i = 0; i < n; i++){
+    if(m === "increment") seeds.push(base + i);
+    else if(m === "decrement") seeds.push(Math.max(0, base - i));
+    else if(m === "random") seeds.push(i === 0 ? base : randSeed());
+    else seeds.push(base);
+  }
+  $("go").disabled = true;
+  curShot = 1; totalShots = n;
+  setBar(0, "已提交，等待开始…");
+  startProgressPolling();
+  $("stopBtn").style.display = "inline-block";
+  $("stat").textContent = "排队 0/" + n + "…";
+  var pids = [], chain = Promise.resolve();
+  seeds.forEach(function(sd, idx){
+    chain = chain.then(function(){
+      return fetch(API + "/generate", { method:"POST", headers:{"content-type":"application/json"},
+        body: JSON.stringify(Object.assign({ refs: refs, prompt: prompt, resolution: +$("res").value, seed: sd }, (function(){ var s = freeSize(); return s ? { width: s.width, height: s.height } : {}; })())) })
+        .then(function(r){ return r.json() }).then(function(d){
+          if(d.error){ $("stat").textContent = "第 " + (idx+1) + " 张失败"; return; }
+          pids.push({ pid: d.prompt_id, seed: sd });
+          activePids.push(d.prompt_id);
+          $("stat").textContent = "排队 " + pids.length + "/" + n + "…";
+        });
+    });
+  });
+  chain.then(function(){
+    if(!pids.length){ $("stat").textContent = "全部提交失败"; $("go").disabled = false; $("stopBtn").style.display = "none"; stopProgressPolling(); return; }
+    lastSeed = pendingSeed = seeds[0];
+    startGeneration(pids);
+  });
+}
+
+function startGeneration(items){
+  savePending(items);
+  genState = { items: items, done: 0, shown: 0, t0: Date.now(), stop: false };
+  $("out").innerHTML = "";
+  saveResults([]);
+  items.forEach(function(it){ it.failed = false; it.doneFlag = false; trackResult(it); });
+  updateGenProgress();
+}
+function updateGenProgress(){
+  if(!genState) return;
+  $("stat").textContent = "生成中 " + genState.done + "/" + genState.items.length + " · " + Math.round((Date.now()-genState.t0)/1000) + "s";
+}
+function trackResult(it){
+  if(!genState || genState.stop) return;
+  fetch(API + "/result?id=" + encodeURIComponent(it.pid)).then(function(r){ return r.json() }).then(function(d){
+    if(!genState || genState.stop) return;
+    if(d.state === "running"){ setTimeout(function(){ trackResult(it); }, 2500); return; }
+    if(d.state === "error" || !d.images || !d.images.length){ it.failed = true; showDiagBtn(d.error || d.message || "生成失败"); finishOne(it, []); return; }
+    finishOne(it, d.images);
+  }).catch(function(){
+    if(!genState || genState.stop) return;
+    setTimeout(function(){ trackResult(it); }, 3000);
+  });
+}
+function showDiagBtn(errText){
+  var b = $("diagBtn");
+  if(!b) return;
+  b.style.display = "inline-block";
+  if(errText) window.__zoveFailHint = String(errText).slice(0, 500);
+}
+
+function finishOne(it, images){
+  if(it.doneFlag) return;
+  it.doneFlag = true;
+  if(!genState) return;
+  genState.done++;
+  if(images && images.length) appendResults(images, it.seed);
+  updateGenProgress();
+  if(genState.done >= genState.items.length) completeGeneration();
+}
+function appendResults(images, seed){
+  rememberResult(images, seed);
+  renderResults(loadResults());
+}
+function completeGeneration(){
+  if(!genState) return;
+  var ok = genState.done - genState.items.filter(function(x){ return x.failed; }).length;
+  var secs = Math.round((Date.now() - genState.t0) / 1000);
+  $("go").disabled = false; $("stopBtn").style.display = "none";
+  setBar(100, "完成");
+  stopProgressPolling();
+  setTimeout(function(){ setBar(null); }, 2500);
+  playChime();
+  $("stat").textContent = "完成 " + ok + " 张" + (genState.items.length - ok > 0 ? "（失败 " + (genState.items.length - ok) + "）" : "") + " · " + secs + "s";
+  clearPending();
+  afterGenerate(genState.items.map(function(x){ return x.seed }));
+  if(!$("out").children.length) $("out").innerHTML = '<div class="note">没有返回图片（看上方状态）</div>';
+  genState = null;
+}
+
+
+
+
+// ===== 实时进度（轮询服务端中转，避免 iframe CSP 拦 ws://）=====
+var curShot = 0, totalShots = 0, progTimer = null;
+function setBar(pct, text){
+  var bar = $("pbar"), fill = $("pbarFill"), tx = $("pbarText");
+  if(!bar) return;
+  if(pct === null){ bar.style.display = "none"; if(tx) tx.style.display = "none"; return; }
+  bar.style.display = "block"; if(tx) tx.style.display = "block";
+  fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  if(tx) tx.textContent = text || "";
+}
+function pollProgress(){
+  fetch(API + "/progress").then(function(r){ return r.json() }).then(function(p){
+    if(!genState) return;
+    if(p && p.active && p.max > 0){
+      var pct = (p.value / p.max) * 100;
+      var label = "第 " + (curShot || 1) + (totalShots > 1 ? "/" + totalShots : "") + " 张 · 采样 " + p.value + "/" + p.max;
+      setBar(pct, label);
+      if($("stat")) $("stat").textContent = "生成中 " + Math.round(pct) + "%";
+    } else if(p && !p.connected && p.error){
+      if($("pbarText")){ $("pbarText").style.display = "block"; $("pbarText").textContent = "进度通道未连接：" + p.error; }
+    } else if(p && p.connected && !p.active){
+      setBar(2, "已连接引擎，等待第一个采样步…");
+    }
+  }).catch(function(){});
+}
+function startProgressPolling(){
+  if(progTimer) clearInterval(progTimer);
+  progTimer = setInterval(pollProgress, 800);
+  pollProgress();
+}
+function stopProgressPolling(){
+  if(progTimer){ clearInterval(progTimer); progTimer = null; }
+}
+
+// ===== 启动初始化：恢复未完成任务 + 首次引导 =====
+var curTab = "lib";
+// ===== 完成提示音 =====
+var actx = null;
+function ensureAudio(){
+  try {
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+  } catch(e){}
+}
+document.addEventListener("pointerdown", function(){ ensureAudio(); }, { once: false, capture: true });
+function soundOn(){ var el = $("soundOn"); return !el || el.checked; }
+var SOUND_TONES = [
+  { id: "chime3", label: "三音上行（默认）", notes: [880, 1174.7, 1568], type: "sine", gap: 0.13, dur: 0.4, gain: 0.18 },
+  { id: "ding2", label: "清脆双叮", notes: [1318.5, 1760], type: "triangle", gap: 0.18, dur: 0.32, gain: 0.2 },
+  { id: "bell", label: "柔和铃声", notes: [1046.5, 1046.5], type: "sine", gap: 0.5, dur: 0.9, gain: 0.16 },
+  { id: "soft", label: "低沉提示", notes: [261.6, 392], type: "sine", gap: 0.2, dur: 0.6, gain: 0.22 },
+  { id: "arcade", label: "通关音效", notes: [523.3, 659.3, 784, 1046.5], type: "square", gap: 0.1, dur: 0.22, gain: 0.1 },
+  { id: "custom", label: "自定义音频", notes: [], type: "custom", gap: 0, dur: 0, gain: 0 }
+];
+function soundToneId(){
+  try { return localStorage.getItem("zove.soundTone") || "chime3"; } catch(e){ return "chime3"; }
+}
+function soundVolume(){
+  try { var v = localStorage.getItem("zove.soundVol"); return v == null ? 0.8 : Math.max(0, Math.min(1, +v)); } catch(e){ return 0.8; }
+}
+function initSoundUI(){
+  var sel = $("soundTone");
+  if(sel && sel.options.length === 0){
+    sel.innerHTML = SOUND_TONES.map(function(t){ return '<option value="' + t.id + '">' + t.label + '</option>'; }).join("");
+  }
+  if(sel){ sel.value = soundToneId(); if(!sel.value) sel.value = "chime3"; }
+  if($("soundVol")) $("soundVol").value = Math.round(soundVolume() * 100);
+  if($("soundCustomMsg")) $("soundCustomMsg").textContent = (function(){ try { return localStorage.getItem("zove.soundCustom") ? "已上传自定义音频" : "未上传"; } catch(e){ return "未上传"; } })();
+  {
+    var sel2 = $("soundTone");
+    if(sel2 && !sel2.__bound){ sel2.__bound = true; sel2.addEventListener("change", function(){
+      try { localStorage.setItem("zove.soundTone", this.value); } catch(e){}
+      playChime();
+    });
+    }
+    var vol2 = $("soundVol");
+    if(vol2 && !vol2.__bound){ vol2.__bound = true; vol2.addEventListener("input", function(){
+      try { localStorage.setItem("zove.soundVol", String((+this.value) / 100)); } catch(e){}
+    }); }
+    var file2 = $("soundFile");
+    if(file2 && !file2.__bound){ file2.__bound = true; file2.addEventListener("change", function(){
+      var f = this.files && this.files[0];
+      if(!f) return;
+      if(f.size > 2 * 1024 * 1024){ $("soundCustomMsg").textContent = "音频太大（限 2MB）"; return; }
+      var fr = new FileReader();
+      fr.onload = function(){
+        try {
+          localStorage.setItem("zove.soundCustom", fr.result);
+          localStorage.setItem("zove.soundTone", "custom");
+          $("soundTone").value = "custom";
+          $("soundCustomMsg").textContent = "已上传：" + f.name;
+          playChime();
+        } catch(err){ $("soundCustomMsg").textContent = "保存失败（可能超出浏览器配额）"; }
+      };
+      fr.readAsDataURL(f);
+      this.value = "";
+    }); }
+  }
+}
+
+function playChime(forceId){
+  if(!soundOn()) return;
+  var id = forceId || soundToneId();
+  var vol = soundVolume();
+  if(id === "custom"){
+    var data = null;
+    try { data = localStorage.getItem("zove.soundCustom"); } catch(e){}
+    if(data){ try { var a = new Audio(data); a.volume = vol; a.play(); return; } catch(e){} }
+    if($("soundCustomMsg")) $("soundCustomMsg").textContent = "还没上传音频，先按默认音播放";
+    id = "chime3";
+  }
+  var tone = null;
+  for(var i = 0; i < SOUND_TONES.length; i++) if(SOUND_TONES[i].id === id) tone = SOUND_TONES[i];
+  if(!tone) tone = SOUND_TONES[0];
+  ensureAudio();
+  if(!actx) return;
+  var now = actx.currentTime;
+  tone.notes.forEach(function(f, i){
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = tone.type; o.frequency.value = f;
+    var t = now + i * tone.gap;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, tone.gain * vol), t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + tone.dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + tone.dur + 0.05);
+  });
+}
+
+function applyResponsive(){
+  var center = document.querySelector(".main > .center-panel");
+  var left = document.querySelector(".main > .panel");
+  var right = document.getElementById("rightPanel");
+  if(!center || !right) return;
+
+  if(appMode === "free"){
+    if(left) left.style.display = "none";
+    center.style.display = "none";
+    right.style.display = "flex";
+    right.style.flex = "1 1 auto";
+    right.style.width = "100%";
+    right.style.maxWidth = "none";
+    document.body.classList.remove("zv-filter-open");
+    return;
+  }
+  if(left) left.style.display = "";
+  center.style.display = "";
+  right.style.display = "flex";
+  right.style.flex = "";
+  right.style.width = "";
+  right.style.maxWidth = "";
+}
+function switchTab(tab){
+  curTab = tab;
+  Array.prototype.forEach.call(document.querySelectorAll("#tabbar [data-tab]"), function(x){
+    x.className = x.getAttribute("data-tab") === tab ? "on" : "";
+  });
+  applyResponsive();
+}
+window.addEventListener("resize", applyResponsive);
+window.addEventListener("load", applyResponsive);
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest("#tabbar [data-tab]");
+  if(!b) return;
+  switchTab(b.getAttribute("data-tab"));
+}, true);
+setTimeout(applyResponsive, 0);
+setTimeout(applyResponsive, 500);
+document.body.classList.add("zv-tab-lib");
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest("#tabbar [data-tab]");
+  if(!b) return;
+  var tab = b.getAttribute("data-tab");
+  document.body.classList.toggle("zv-tab-lib", tab === "lib");
+  document.body.classList.toggle("zv-tab-gen", tab === "gen");
+  Array.prototype.forEach.call(document.querySelectorAll("#tabbar [data-tab]"), function(x){ x.className = x === b ? "on" : ""; });
+}, true);
+
+setTimeout(function(){
+  try {
+    var pend = readPending();
+    if(pend.length && !genState){
+      $("stopBtn").style.display = "inline-block";
+      startGeneration(pend);
+    }
+  } catch(e){}
+  try {
+    var hwDone = localStorage.getItem("zove.hwDone") === "1";
+    var comfyDone = localStorage.getItem("zove.comfyDone") === "1";
+    if(hwDone && !comfyDone){ showComfyStep(); }
+  } catch(e){}
+}, 900);
+
+</script>
+<div class="hoverprev" id="hoverprev"><img id="hoverprevImg" alt=""><div class="t" id="hoverprevT"></div></div>
+<div class="modal" id="settingsModal">
+  <div class="mbox">
+    <div class="mhead"><b>设置</b><span class="grow"></span><button id="closeSettings">关闭</button></div>
+    <div class="mbody">
+      <div class="sec"><h3>本地 ComfyUI</h3>
+        <div class="row"><span class="note">安装目录</span>
+          <input type="text" id="cfgPath" placeholder="例如 D:\ComfyUI_windows_portable\ComfyUI" style="flex:1;min-width:180px">
+          <button id="cfgPick">浏览选择…</button>
+          <button id="cfgScan">自动检测</button>
+        </div>
+        <div class="row"><span class="note">端口</span><input type="number" id="cfgPort" value="8188" style="width:110px">
+          <button id="cfgTest">测试连接</button><span class="note" id="cfgTestMsg">—</span></div>
+        <div class="row" style="margin-top:6px">
+          <button id="comfyStart">启动 ComfyUI</button>
+          <button id="comfyOpenFromSettings">打开网页</button>
+          <button id="comfyStop">停止</button>
+          <span class="note" id="comfyProcMsg">—</span>
+        </div>
+        <label class="lock" style="margin-top:6px"><input type="checkbox" id="fastStart"> 加速启动（只加载核心节点，跳过自定义节点；<b>不删除任何东西</b>）</label>
+        <div class="row" style="display:none">
+        </div>
+        <div class="note">手动填也行：安装目录是包含 <code>models</code> 的那一层（整合包里通常是 <code>…\ComfyUI-zove2\ComfyUI</code>）。启动要带 <code>--listen 127.0.0.1</code>。</div>
+        <div class="note" style="margin-top:6px">没有 ComfyUI？<a href="https://pan.quark.cn/s/fc48e27a2bed" target="_blank" rel="noopener" style="color:#2f7bff;font-weight:800">用我们的整合包（含模型）</a></div>
+      </div>
+
+      <div class="sec"><h3>本机配置</h3><button id="hwCheckAgain">重新检测显卡 / 内存</button></div>
+
+      <div class="sec"><h3>模型（三件套）</h3>
+        <div id="modelList" class="note">检测中…</div>
+        <div class="note" style="margin-top:8px;line-height:1.9">
+          下载后放到这三个目录即可，<b>子文件夹随意</b>（直接放根目录也行）：<br>
+          <code>models/diffusion_models/</code> ← 主模型（UNet）<br>
+          <code>models/text_encoders/</code> ← 文本编码器（CLIP）<br>
+          <code>models/vae/</code> ← VAE<br>
+          插件按文件名识别，不认目录名。
+        </div>
+        <div class="row" style="margin-top:8px">
+          <a class="chip" href="https://huggingface.co/models?search=Qwen-Image" target="_blank" rel="noopener">HuggingFace 下载</a>
+          <a class="chip" href="https://pan.quark.cn/s/fc48e27a2bed" target="_blank" rel="noopener">网盘下载（含整合包）</a>
+        </div>
+      </div>
+
+      <div class="sec"><h3>姿势图来源</h3>
+        <div class="chips">
+          <button class="chip on" data-src="remote">在线（默认，不占硬盘）</button>
+          <button class="chip" data-src="local">本地图库</button>
+        </div>
+        <div class="note" id="libInfo">—</div>
+        <label class="lock" style="margin-top:8px"><input type="checkbox" id="allowCache" checked> 允许「离线缓存」功能（关掉后这个按钮不可用，在线看图不受影响）</label>
+        <div class="row" style="margin-top:8px">
+          <button id="dlBtn">缓存图库到本地（离线用）</button>
+          <span class="note" id="dlMsg">—</span>
+        </div>
+        <div class="note">仅用于个人离线使用：缓存下来的图片请勿再分发或商用。不同意免责声明也可以正常在线使用，不影响出图。</div>
+      </div>
+
+      <div class="sec"><h3>生成图片保存位置</h3>
+        <div class="row" style="gap:6px">
+          <input type="text" id="saveDir" placeholder="留空 = 只留在 ComfyUI 的 output" style="flex:1">
+          <button id="saveDirPick">浏览…</button>
+          <button id="saveDirOpen">打开</button>
+        </div>
+        <label class="lock" style="margin-top:6px"><input type="checkbox" id="saveAuto" checked> 每张生成完成后自动复制一份到这里</label>
+        <div class="note" id="saveDirMsg">—</div>
+      </div>
+
+      <div class="sec"><h3>提示音</h3>
+        <label class="lock"><input type="checkbox" id="soundOn" checked> 生成完成时播放提示音</label>
+        <div class="row" style="margin-top:6px;gap:6px">
+          <select id="soundTone" class="mini" style="width:150px"></select>
+          <button id="soundTest">试听</button>
+          <span class="note">音量</span>
+          <input type="range" id="soundVol" min="0" max="100" value="80" style="width:90px;padding:0;box-shadow:none;border:0;background:transparent">
+        </div>
+        <div class="row" style="margin-top:6px;gap:6px">
+          <button id="soundUpload">上传自定义音频</button>
+          <button id="soundClear">清除自定义</button>
+          <span class="note" id="soundCustomMsg">—</span>
+        </div>
+      </div>
+
+      <div class="sec"><h3>黑夜主题</h3>
+        <label class="lock"><input type="checkbox" id="dimArt"> 线稿反色（白底图变成深底浅线，减少刺眼）</label>
+        <div class="note">只影响姿势线稿与缩略图，不影响生成结果图。</div>
+      </div>
+
+      <div class="sec"><h3>关于版权</h3>
+        <div class="note">姿势图版权属于原作者 ギア（ai-pose-gallery）。本站不打包、不分发这些图片；"在线"模式只是让浏览器直接加载第三方仓库里的图。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="agreeModal">
+  <div class="mbox" style="max-width:560px">
+    <div class="mhead"><b>下载前请阅读</b></div>
+    <div class="mbody">
+      <div class="note" style="line-height:1.8">
+        1. 这些姿势图由第三方作者 <b>ギア</b> 创作，版权归其所有；原站明确写着<b>禁止批量下载、再分发、转载与销售</b>。<br>
+        2. 本工具只是替你执行下载，<b>不提供、不托管、也不再分发</b>这些图片。<br>
+        3. 下载后仅供<b>个人学习与创作</b>使用，<b>不得再次分发、不得商用、不得打包转卖</b>。<br>
+        4. 由此产生的任何责任由你本人承担，与本插件作者无关。
+      </div>
+      <label class="lock" style="margin-top:10px"><input type="checkbox" id="agreeChk"> 我已阅读并同意上述条款</label>
+      <div class="row" style="margin-top:10px"><span class="grow"></span>
+        <button id="agreeCancel">取消</button>
+        <button class="primary" id="agreeOk" disabled>同意并开始下载</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="lightbox">
+  <div class="lbbox">
+    <img id="lightboxImg" alt="">
+    <div class="lbbar">
+      <span class="note" id="lightboxName"></span><span class="grow"></span>
+      <a class="chip" id="lbDownload" download>下载</a>
+      <button class="chip" id="lbCopy">复制</button>
+      <button class="chip" id="lbClose">关闭</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="hwModal">
+  <div class="mbox" style="max-width:600px">
+    <div class="mhead"><b>检测本地配置</b><span class="grow"></span><span class="note">只看显卡与内存，不联网</span><button onclick="document.getElementById('hwModal').className='modal';try{localStorage.setItem('zove.guideSeen','1')}catch(e){}" style="font-weight:900">关闭</button></div>
+    <div class="mbody" id="hwBody">
+      <div class="note" style="line-height:1.9">
+        这个插件是在你本机跑 ComfyUI 出图的，需要显卡够用。<br>
+        我们想读一下：<b>显卡型号、显存大小、系统内存</b> —— 只在这台机器上判断，不上传任何东西。
+      </div>
+      <div class="row" style="margin-top:14px"><span class="grow"></span>
+        <button id="hwSkip">跳过</button>
+        <button class="primary" id="hwAllow">允许检测</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="comfyModal">
+  <div class="mbox" style="max-width:640px">
+    <div class="mhead"><b>ComfyUI 检查</b><span class="grow"></span><span class="note">本机出图引擎</span><button onclick="document.getElementById('comfyModal').className='modal';try{localStorage.setItem('zove.guideSeen','1')}catch(e){}" style="font-weight:900">关闭</button></div>
+    <div class="mbody" id="comfyBody">
+      <div class="note" style="line-height:1.9">你电脑上装了 ComfyUI 吗？<br>它是在本机跑图的引擎，我们只检测它是否能跑 Qwen-Image 2.1。</div>
+      <div class="row" style="margin-top:14px"><span class="grow"></span>
+        <button id="comfyNo">没有，用整合包</button>
+        <button id="comfyPick">选择目录…</button>
+        <button class="primary" id="comfyYes">有，帮我检测</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="comfyWebModal">
+  <div class="mbox" style="max-width:min(1200px,94vw);width:94vw;height:88vh">
+    <div class="mhead">
+      <b>ComfyUI</b><span class="note" id="comfyWebUrl"></span><span class="grow"></span>
+      <button id="comfyWebReload">刷新</button>
+      <button id="comfyWebNewTab">在浏览器打开</button>
+      <button id="comfyWebClose">关闭</button>
+    </div>
+    <div class="mbody" style="padding:0;display:flex;flex-direction:column">
+      <iframe id="comfyFrame" style="flex:1;width:100%;border:0;background:#111" title="ComfyUI"></iframe>
+      <div class="note" style="padding:6px 10px" id="comfyWebHint">如果这里空白，多半是 ComfyUI 禁止被嵌入，请点右上角「在浏览器打开」。</div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="askModal">
+  <div class="mbox" style="max-width:520px">
+    <div class="mhead"><b id="askTitle">提示</b></div>
+    <div class="mbody">
+      <div class="note" id="askMsg" style="margin-bottom:8px"></div>
+      <input type="text" id="askInput" style="display:none">
+      <div class="row" style="margin-top:12px"><span class="grow"></span>
+        <button id="askCancel">取消</button>
+        <button class="primary" id="askOk">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="toRefModal">
+  <div class="mbox" style="max-width:520px">
+    <div class="mhead"><b>作为参考图</b></div>
+    <div class="mbody">
+      <div class="note" id="toRefName" style="margin-bottom:10px"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="primary" id="toRefFree">加到自由编辑参考图</button>
+        <button id="toRefPose">发到姿势模式·图2</button>
+        <span class="grow"></span>
+        <button id="toRefCancel">取消</button>
+      </div>
+      <div class="note" style="margin-top:8px">加到自由编辑就留在当前页继续改；发到姿势模式会切回姿势库，并把这张图放到图2（角色）当参考。</div>
+    </div>
+  </div>
+</div>
+<input type="file" id="soundFile" accept="audio/*" hidden>
+<div class="modal" id="guideModal">
+  <div class="mbox">
+    <div class="mhead"><b>新手指南 · 从零到出一张图</b><span class="grow"></span>
+      <button onclick="document.getElementById('guideModal').className='modal';try{localStorage.setItem('zove.guideSeen','1')}catch(e){}" style="font-weight:900">关闭</button>
+    </div>
+    <div class="mbody">
+      <div class="gd">
+
+        <div class="gd-nav" id="gdNav">
+          <button class="on" data-gd="setup"><span class="i">1</span>配置环境</button>
+          <button data-gd="first"><span class="i">2</span>出第一张图</button>
+          <button data-gd="feat"><span class="i">3</span>功能手册</button>
+          <button data-gd="fix"><span class="i">4</span>出问题怎么办</button>
+        </div>
+
+        <!-- ========== 第 1 步：配置环境 ========== -->
+        <div class="gd-panel on" data-gdpanel="setup">
+          <div class="gd-hero">
+            <h2>🚀 先把环境配好，再谈出图</h2>
+            <p>这一页全部做完（五项打勾），才算配置完成。没配好就点生成，只会得到报错。</p>
+            <a class="gd-cta" href="https://pan.quark.cn/s/fc48e27a2bed" target="_blank" rel="noopener">⬇ 下载整合包（夸克网盘）</a>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 1</span><b>下载整合包</b><span class="hint">约几分钟</span></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">1</div><div class="t">
+                打开网盘链接，进 <b>「Image 2.1 turbo整合包」</b> 文件夹，里面是这 4 样：
+                <div class="tree">📁 Image 2.1 turbo整合包<br>├─ 📁 <span class="d">整合包</span> / <span class="s">ComfyUI-Image.7z</span>   ← 3.2 GB，必下<br>├─ 📁 <span class="d">模型</span> / diffusion_models、text_encoders、vae（3 个权重）<br>├─ 📁 解压软件 / <span class="s">Bandizip</span>   ← 没装 7z 就下（5.5 MB）<br>└─ 📁 系统提示词   ← 可选，写词参考</div>
+                <div class="gd-callout warn">⚠️ <b>整合包本体是 ComfyUI-Image.7z</b>，里面<b>不含模型</b>；模型要单独下，见下面第 3 步。</div>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 2</span><b>解压到英文路径</b><span class="hint">关键一步</span></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">2</div><div class="t">
+                右键压缩包 → 解压到指定文件夹，路径必须<b>不含中文、尽量不含空格</b>。
+                <div class="gd-callout ok">✅ 正确：<span class="gd-code">D:\ComfyUI-zove</span>　<span class="gd-code">E:\AI\ComfyUI</span></div>
+                <div class="gd-callout bad">❌ 错误：<span class="gd-code">D:\我的软件\整合包</span>（含中文，启动必报错）</div>
+                <div class="gd-note">📌 也别解压到桌面或 C 盘根目录；解压后应该能看到 <span class="gd-code">TE启动器</span>、<span class="gd-code">ComfyUI</span> 等文件夹。</div>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 3</span><b>下载模型并放到对应目录</b><span class="hint">整合包不含模型</span></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">3</div><div class="t">
+                回到网盘，下载下面三个模型文件，放进解压目录里的 <span class="gd-code">ComfyUI\models\</span> 下：
+                <table class="gd-table">
+                  <tr><th>文件</th><th>放到这个文件夹</th><th>大小</th></tr>
+                  <tr><td><span class="gd-code">qwen_image_2.1_turbo_int8_convrot.safetensors</span></td><td><span class="gd-code">models\diffusion_models\</span></td><td>≈6.8 GB</td></tr>
+                  <tr><td><span class="gd-code">qwen3vl_8b_int8_convrot.safetensors</span></td><td><span class="gd-code">models\text_encoders\</span></td><td>≈8.9 GB</td></tr>
+                  <tr><td><span class="gd-code">qwen_image_2.1_vae_bf16.safetensors</span></td><td><span class="gd-code">models\vae\</span></td><td>≈0.6 GB</td></tr>
+                </table>
+                <div class="gd-note">📌 最简单的做法：把网盘「模型」里的三个文件夹<b>整个拖进</b> <span class="gd-code">ComfyUI\models\</span>，同名合并即可。</div>
+                <div class="tree">解压后的整合包<br>└─ 📁 ComfyUI<br>   └─ 📁 <span class="d">models</span><br>      ├─ <span class="s">diffusion_models</span>\  ← qwen_image_2.1_turbo...safetensors  6.8 G<br>      ├─ <span class="s">text_encoders</span>\     ← qwen3vl_8b...safetensors          8.9 G<br>      └─ <span class="s">vae</span>\              ← qwen_image_2.1_vae_...safetensors 0.6 G</div>
+                <div class="gd-note">📌 子文件夹还能再建，插件按文件名识别，不认目录层级。</div>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 4</span><b>启动 ComfyUI</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">4</div><div class="t">
+                双击解压目录里的 <b>TE 启动器</b> → 在启动器里点 <b>「一键运行」</b> → 等窗口滚完，出现
+                <span class="gd-code">http://127.0.0.1:8188</span> 就是起来了。
+                <div class="gd-callout warn">⚠️ 整合包里没有 <span class="gd-code">run_*.bat</span>，统一走 TE 启动器。<b>这个黑窗口别关</b>，关了引擎就停。</div>
+                <div class="gd-tip">💡 也可以让插件帮你启动（见第 5 步），但第一次建议先用 TE 启动器确认环境没问题。</div>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 5</span><b>在插件里绑定目录</b><span class="hint">配完就一劳永逸</span></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">5</div><div class="t">
+                回到这个插件，点顶栏 <b>⚙ 设置</b> → <b>本地 ComfyUI</b> → 点 <b>「浏览选择…」</b>，
+                在弹出的窗口里选<b>解压出来的整合包目录</b>（选外层就行，插件会自动找到里面的 ComfyUI）。
+                <div class="gd-callout ok">✅ 选 <span class="gd-code">D:\ComfyUI-zove</span> 即可，不用手动点进 <span class="gd-code">ComfyUI</span> 子目录</div>
+              </div></div>
+              <div class="gd-step"><div class="n">✓</div><div class="t">
+                <b>配置检查清单</b>——以下五项全绿才算配好：
+                <table class="gd-table">
+                  <tr><td>① 顶栏显示 <span class="gd-code">ComfyUI 0.xx :8188</span>（绿色圆点）</td></tr>
+                  <tr><td>② 设置里模型列表三项都打勾（6.8G / 8.9G / 0.6G）</td></tr>
+                  <tr><td>③ 左侧姿势库能看到线稿缩略图</td></tr>
+                  <tr><td>④ 点任意姿势，右栏大图能显示</td></tr>
+                  <tr><td>⑤ 没有红色警告条（有的话按提示处理）</td></tr>
+                </table>
+                <div class="gd-tip">💡 想以后从插件里一键启停 ComfyUI：绑定目录后顶栏会出现「▶ 启动 ComfyUI」，起来后变「■ 停止」+「🖥 打开网页」。退出 DSH 时插件会自动关掉它自己启动的实例，你手动起的那个不受影响。</div>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-foot">
+            <button class="primary" data-gd="first">配好了 → 出第一张图</button>
+            <button id="guideDetect">现在检测一次</button>
+          </div>
+        </div>
+
+        <!-- ========== 第 2 步：出第一张图 ========== -->
+        <div class="gd-panel" data-gdpanel="first">
+          <div class="gd-hero">
+            <h2>🎨 出你的第一张图</h2>
+            <p>整个流程只有三步：选姿势 → 放角色图 → 点生成。其它参数先不用管。</p>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 1</span><b>左边选一个姿势</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">1</div><div class="t">
+                在左侧姿势库里点任意一张卡。选中的卡会<b>黄框高亮</b>，右上角显示 <span class="gd-code">5V</span> 表示这个动作有 5 个视角。
+              </div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t">
+                右栏顶部会出现<b>视角条</b>：正面 / 斜侧 / 侧面 / 俯视 / 仰视。点一下就换视角，<b>姿势图和提示词会一起换</b>。
+              </div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t">
+                不好找？用左边筛选（体系 / 分类）、顶栏搜索框（编号、名称，如 <span class="gd-code">P001</span>、<span class="gd-code">站姿</span>），
+                或者鼠标移到卡片上点<b>左上角星星</b>收藏，以后从 <b>★ 收藏夹</b> 里一键找到。
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 2</span><b>放角色图</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">2</div><div class="t">
+                从文件夹里把角色图<b>直接拖到「图2 角色」</b>上（也可以点图2 选择文件）。
+                图1 是姿势，<b>不用你管</b>，选姿势时自动填。
+                <div class="gd-tip">💡 图2 决定「脸、发型、服装、画风」；图1 只决定「动作和机位」。想双人就把第二个人放图3。</div>
+              </div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t">
+                想换背景？选「图4 背景图」拖一张环境图，再把「背景」下拉切到「跟随图4」（默认是跟随图1，即纯色）。<br>
+                想要纯色：背景选「纯色」，再点下面的色块。
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">步骤 3</span><b>调参数并生成</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">3</div><div class="t">
+                <b>画质档位</b>：768 / 1024 / 1280 / 1536 / 2048 / 原图。
+                <div class="gd-note">📌 16G 显存推荐 1280；12G 用 1024；想更高清再上 1536（会更慢）。数字是“面积档位”，不是像素边长。</div>
+              </div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t">
+                <b>张数</b>：一次抽几张，1 张最快；<b>种子</b>：<span class="gd-code">-1</span> 每次随机，也可以固定成喜欢的数字复现，
+                模式选「每次递增」可以一次抽出一组微调版本。
+              </div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t">
+                点 <b>▶ 开始生成</b>。下方进度条会显示采样步数；第一张通常 30–90 秒（取决于显卡）。
+                中途想停点 <b>■ 停止</b>。全部跑完会<b>响一声提示音</b>。
+              </div></div>
+              <div class="gd-step"><div class="n">✓</div><div class="t">
+                <b>结果怎么用</b>：
+                <table class="gd-table">
+                  <tr><td>点图片本体</td><td>放大查看</td></tr>
+                  <tr><td>[复制]</td><td>复制到剪贴板，可直接粘进微信/PR</td></tr>
+                  <tr><td>[文件夹]</td><td>打开 ComfyUI 的输出目录</td></tr>
+                  <tr><td>[💬 按这张图优化]</td><td>让 DeepSeek 看这张图，帮你改提示词再来一次</td></tr>
+                  <tr><td>[↪ 作为参考]</td><td>把它当参考图继续改（自由编辑 / 姿势模式都能用）</td></tr>
+                </table>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-foot"><button class="primary" data-gd="feat">看看还有哪些功能</button></div>
+        </div>
+
+        <!-- ========== 第 3 步：功能手册 ========== -->
+        <div class="gd-panel" data-gdpanel="feat">
+          <div class="gd-hero">
+            <h2>🧩 功能手册</h2>
+            <p>每个功能解决什么问题、在哪里点。</p>
+          </div>
+
+          <div class="gd-card">
+            <header><b>页面布局</b></header>
+            <div class="gd-body">
+              <div class="gd-kv">
+                <b>左：筛选栏</b><span>默认收起，点顶栏 <span class="gd-code">☰ 筛选</span> 滑出抽屉。按体系（全身/半身/双人）和分类（站姿/坐姿/趴卧…）过滤。</span>
+                <b>中：姿势库</b><span>卡片网格，顶栏「大小」滑块可调卡片尺寸；<b>★ 收藏夹</b> 只看收藏。</span>
+                <b>右：生成面板</b><span>上：当前姿势大图与视角条；中：参考图槽 + 提示词；下：参数与结果。</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><b>姿势与视角</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">·</div><div class="t"><b>视角条</b>：一个动作通常有 5 个视角（正面/斜侧/侧面/俯视/仰视）。换视角 = 换参考图 + 换提示词，<b>不是滤镜</b>，模型会真的换机位。</div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t"><b>收藏</b>：鼠标移到卡片上，<b>左上角</b>出现星标，点亮即收藏；收藏是本地保存的，重启不丢。</div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t"><b>大小滑块</b>：卡片按像素缩放（96–240px），左边数值就是当前卡片宽度。</div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><b>提示词</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">·</div><div class="t"><b>自动填充</b>：选姿势时自动写入该视角的完整提示词。你可以直接改，改完点「开始生成」就按你改的走。</div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t"><b>还原</b>：改乱了点这个，恢复成模板原文。<b>你的修改不会影响模板</b>，下次选同一个姿势还是原始文案。</div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t"><b>🔒 锁定</b>：勾上后换视角不会覆盖你手写的提示词。</div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t"><b>✨ 让 DeepSeek 帮我优化</b>：把当前提示词发出去改写；结果可以继续「按建议再改」，反复迭代，满意了再「应用到提示词框」。</div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><b>参考图与背景</b></header>
+            <div class="gd-body">
+              <div class="gd-kv">
+                <b>图1 姿势</b><span>锁定，由姿势库自动填，不能手动改。</span>
+                <b>图2 角色</b><span>提供脸、发型、服装、配饰、身材比例、画风。</span>
+                <b>图3 第二人</b><span>双人动作才需要。</span>
+                <b>图4 背景</b><span>只在「背景」选了「跟随图4」时才会传给模型。</span>
+                <b>背景下拉</b><span>跟随图1（默认，纯色）/ 图2 / 图3 / 图4 / 纯色（可选颜色）。</span>
+                <b>背景补充</b><span>可留空。填了就追加进提示词，例如「室内木地板、暖黄光」。</span>
+                <b>关节</b><span>提示词强化（默认，自动加一句防球关节）/ 轮廓参考（换成无关节球的剪影图）/ 关闭。</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><span class="tag">自由编辑</span><b>不用姿势库，自己定</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">1</div><div class="t">顶栏点 <b>🎨 自由编辑</b>：左栏和姿势库收起，变成一块大面板。</div></div>
+              <div class="gd-step"><div class="n">2</div><div class="t">参考图 <b>1–8 张</b>随便放，顺序即 <span class="gd-code">&lt;image1&gt;</span>、<span class="gd-code">&lt;image2&gt;</span>…，提示词里可以直接引用这些标签。</div></div>
+              <div class="gd-step"><div class="n">3</div><div class="t"><b>画幅比例</b>：跟随图1 / 1:1 / 3:4 / 2:3 / 9:16 / 16:9 / 4:3，按画质档位的面积换算成具体宽高。</div></div>
+              <div class="gd-step"><div class="n">4</div><div class="t"><b>常用模板</b>：三视图 / 去水印 / 换纯色背景 / 高清重绘 / 姿势迁移 / 换装。<b>点一下会让 DeepSeek 看着你的图写提示词</b>（不是套固定文案），写好后填进提示词框，确认再点生成。</div></div>
+              <div class="gd-step"><div class="n">·</div><div class="t">所有图片、提示词、比例都会本地记住，切走再回来不会丢。</div></div>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><b>设置里能改什么</b></header>
+            <div class="gd-body">
+              <div class="gd-kv">
+                <b>安装目录 / 端口</b><span>ComfyUI 位置和端口（默认 8188）。</span>
+                <b>加速启动</b><span>只加载核心节点，启动 2 分钟 → 10 秒，<b>不删除任何东西</b>。</span>
+                <b>生成图片保存位置</b><span>浏览选目录后，每张图完成后自动复制一份过去；同名自动加时间戳。</span>
+                <b>提示音</b><span>5 种内置音色 + 自定义音频（≤2MB），可调音量、可试听。</span>
+                <b>离线缓存</b><span>把在线图库缓存到本地以便断网使用；关掉后按钮禁用，不影响在线看图。</span>
+                <b>黑夜主题</b><span>深色界面；线稿反色可减少白底刺眼。</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="gd-foot"><button class="primary" data-gd="fix">遇到问题怎么查</button></div>
+        </div>
+
+        <!-- ========== 第 4 步：排错 ========== -->
+        <div class="gd-panel" data-gdpanel="fix">
+          <div class="gd-hero">
+            <h2>🔧 出问题怎么办</h2>
+            <p>大部分问题在设置页就能看出来。看不了的点「🔍 排查问题」，会生成一份可直接发给 DeepSeek 的报告。</p>
+          </div>
+
+          <div class="gd-card">
+            <header><b>按现象找原因</b></header>
+            <div class="gd-body gd-faq">
+              <details open><summary>顶栏显示「ComfyUI 未运行」</summary>
+                <p>ComfyUI 窗口关掉了，或还在加载。回 TE 启动器点「一键运行」，等日志出现 8188 再说；端口改过就去设置里改端口。</p></details>
+              <details><summary>顶栏变绿了，但设置里模型三项有打叉</summary>
+                <p>模型没放对地方。设置里会显示<b>它实际找到的路径</b>；按第 1 步的表格放，子文件夹随便建，插件按文件名认。</p></details>
+              <details><summary>拖图进不去 / 选了姿势图1 空着</summary>
+                <p>多半是 ComfyUI 的 input 目录写不进去。设置里重新「浏览选择…」绑一次目录；新版插件在本地路径不可用时会自动改用 ComfyUI 的上传接口，只要引擎在跑就能传。</p></details>
+              <details><summary>点生成就报「节点不存在」</summary>
+                <p>这台 ComfyUI 里没有 Qwen-Image 2.1 的节点（<span class="gd-code">TextEncodeQwenImage21</span>）。它从 <b>0.37.0</b> 开始提供；用 Manager → Update ComfyUI 升级，或换整合包。设置页会直接红条提示缺节点。</p></details>
+              <details><summary>生成很慢 / 显卡爆显存</summary>
+                <p>把画质档位降一档（1536 → 1280 → 1024）；关掉其它吃显存的程序；设置里开「加速启动」减少启动开销。</p></details>
+              <details><summary>出图比例不对 / 想要竖屏横屏</summary>
+                <p>姿势模式默认跟随姿势图比例；想要别的比例用<b>自由编辑</b>里的「画幅比例」，或者在自由编辑里选具体宽高。</p></details>
+              <details><summary>出图后结果丢了 / 想另存</summary>
+                <p>结果会自动记住最近 24 张；要长期保存，在设置里配「生成图片保存位置」，之后每张都会自动复制过去。</p></details>
+              <details><summary>DeepSeek 优化按钮没反应</summary>
+                <p>需要 API key：设置里填，或设环境变量 <span class="gd-code">DEEPSEEK_API_KEY</span>。没 key 也能正常出图，只是不能自动改写提示词。</p></details>
+            </div>
+          </div>
+
+          <div class="gd-card">
+            <header><b>一键排查</b></header>
+            <div class="gd-body">
+              <div class="gd-step"><div class="n">·</div><div class="t">
+                生成失败时，生成按钮旁会出现 <b>🔍 排查问题</b>。点它 → 自动收集：
+                ComfyUI 版本/路径/是否在线、三个模型的实际路径与大小、最近一次提交错误、ComfyUI 日志尾部。
+                <div class="gd-tip">💡 点「复制诊断信息」，粘到 DeepSeek 对话框里，它就能直接判断是环境、模型还是节点的问题，不用你描述。</div>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="gd-foot">
+            <button class="primary" id="guideDetect2">现在检测一次</button>
+            <span class="gd-note">随时可以点顶栏「? 指南」再看一遍</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 交互式教程 -->
+<div id="tourRoot">
+  <div id="tourHole"></div>
+  <div id="tourCursor">
+    <div class="pulse"></div>
+    <svg viewBox="0 0 24 24" fill="#ffd400" stroke="#141414" stroke-width="1.2">
+      <path d="M4 2l14 9-6 1.2 3.2 7.2-2.6 1.2-3.2-7.2L4 17z"/>
+    </svg>
+  </div>
+  <div id="tourCard">
+    <div class="t-phase" id="tourPhase"></div>
+    <div class="t-title" id="tourTitle">教程</div>
+    <div class="t-text" id="tourText"></div>
+    <div class="t-note" id="tourNote" style="display:none"></div>
+    <div class="t-foot">
+      <button id="tourPrev">上一步</button>
+      <button class="primary" id="tourNext">下一步</button>
+      <span class="t-step" id="tourStep">1/1</span>
+    </div>
+  </div>
+  <button id="tourExit">✕ 退出教程</button>
+</div>
+
+<!-- 教程选择 -->
+<div class="modal" id="lessonModal">
+  <div class="mbox">
+    <div class="mhead"><b>交互式教程</b><span class="grow"></span>
+      <button id="lessonClose">关闭</button></div>
+    <div class="mbody">
+      <div class="note" style="margin-bottom:10px">全程有聚光灯和光标指引，随时可以点右上角退出。</div>
+      <div id="lessonList"></div>
+      <div class="lesson" id="lessonDoc" style="margin-top:4px">
+        <div class="ic">📖</div>
+        <div><b>查看完整文字文档</b><span>不想跟着点、想自己读完整流程时用</span></div>
+        <div class="go">打开 →</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
