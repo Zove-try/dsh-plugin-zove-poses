@@ -6,12 +6,7 @@
 ![主界面](docs/screenshots/01-main.png)
 
 <p align="center">
-  <img src="docs/screenshots/03-guide-tour.png" width="49%" alt="交互式教程">
-  <img src="docs/screenshots/02-free-edit.png" width="49%" alt="自由编辑">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/04-settings.png" width="86%" alt="设置与模型检测">
+  <img src="docs/screenshots/03-guide-tour.png" width="86%" alt="交互式教程">
 </p>
 
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 用的姿势库插件：选一个姿势参考图，配你自己的角色图，用本地 **ComfyUI + Qwen-Image 2.1** 生成二次元角色图。
@@ -39,7 +34,7 @@ dsh plugin --profile desktop add ./dsh-plugin-zove-poses
 | 项 | 要求 |
 | --- | --- |
 | ComfyUI | >= 0.37.0（需支持 Qwen-Image 2.1 节点） |
-| 显存 | 12 GB 起，推荐 16 GB |
+| 显存 | 6 GB 起可用（3060 6G 笔记本实测 768 档约 30 秒/张），8 GB 更顺，16 GB 可上 1536 |
 | 节点 | 无需任何第三方节点，工作流只用核心节点 |
 
 模型放到 `models/` 对应目录（**子文件夹随意**，直接放根目录也行）：
