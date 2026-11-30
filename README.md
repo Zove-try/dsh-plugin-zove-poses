@@ -3,6 +3,17 @@
 > DeepSeek Harness 插件：选一个姿势参考图，配你的角色图，用本地 ComfyUI + Qwen-Image 2.1 出图。
 > 内置交互式教程（聚光灯 + 光标引导），从配置环境到出第一张图一步步带。
 
+![主界面](docs/screenshots/01-main.png)
+
+<p align="center">
+  <img src="docs/screenshots/03-guide-tour.png" width="49%" alt="交互式教程">
+  <img src="docs/screenshots/02-free-edit.png" width="49%" alt="自由编辑">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/04-settings.png" width="86%" alt="设置与模型检测">
+</p>
+
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 用的姿势库插件：选一个姿势参考图，配你自己的角色图，用本地 **ComfyUI + Qwen-Image 2.1** 生成二次元角色图。
 
 - 姿势库：按体系/分类筛选、搜索、收藏夹、卡片大小调节
