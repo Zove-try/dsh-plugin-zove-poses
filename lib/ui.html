@@ -1617,7 +1617,7 @@ try { var rl = loadResults(); if(rl.length) renderResults(rl); } catch(e){}
 try { if($('soundOn')) $('soundOn').checked = (localStorage.getItem('zove.sound') !== '0'); } catch(e){}
 try { initSoundUI(); } catch(e){}
 try { updateFavBtn(); } catch(e){}
-setTimeout(function(){ try { checkUpdate(); } catch(e){} }, 1500);
+setTimeout(function(){ try { initAbout(); checkUpdate(); } catch(e){} }, 1500);
 setInterval(function(){ try { checkUpdate(); } catch(e){} }, 30 * 60 * 1000);
 setTimeout(function(){
   try {
@@ -2296,7 +2296,19 @@ function renderLessons(){
 function openLessons(){ renderLessons(); document.getElementById("lessonModal").className = "modal on"; }
 function closeLessons(){ document.getElementById("lessonModal").className = "modal"; }
 
+var GITHUB_URL = "https://github.com/Zove-try/dsh-plugin-zove-poses";
+var BILI_URL = "https://search.bilibili.com/all?keyword=%E4%BD%90%E4%B8%BA%20Zove-try";   // TODO: 换成 UP 主主页链接
 var UPDATE_INFO = null;
+function initAbout(){
+  var s = $("aboutStar"), b = $("aboutBili"), v = $("aboutVer");
+  if(s) s.href = GITHUB_URL;
+  if(b) b.href = BILI_URL;
+  if(v){
+    fetch(API + "/version").then(function(r){ return r.json() }).then(function(d){
+      v.textContent = "当前版本 " + d.local + (d.remote && d.hasUpdate ? ("（最新 " + d.remote + "）") : "");
+    }).catch(function(){ v.textContent = "当前版本 —"; });
+  }
+}
 function checkUpdate(force){
   fetch(API + "/version").then(function(r){ return r.json() }).then(function(d){
     UPDATE_INFO = d;
@@ -3211,6 +3223,16 @@ setTimeout(function(){
         <div class="note">只影响姿势线稿与缩略图，不影响生成结果图。</div>
       </div>
 
+      <div class="sec"><h3>关于</h3>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <a class="chip" id="aboutStar" href="https://github.com/Zove-try/dsh-plugin-zove-poses" target="_blank" rel="noopener"
+             style="font-weight:900;text-decoration:none">⭐ 求个 Star · GitHub</a>
+          <a class="chip" id="aboutBili" href="https://space.bilibili.com/" target="_blank" rel="noopener"
+             style="font-weight:900;text-decoration:none">🔔 求关注 · B 站</a>
+        </div>
+        <div class="note" id="aboutVer" style="margin-top:8px">当前版本 —</div>
+        <div class="note">插件开源在 GitHub，右上角的新版本提示也来自那里。</div>
+      </div>
       <div class="sec"><h3>关于版权</h3>
         <div class="note">姿势图版权属于原作者 ギア（ai-pose-gallery）。本站不打包、不分发这些图片；"在线"模式只是让浏览器直接加载第三方仓库里的图。</div>
       </div>
