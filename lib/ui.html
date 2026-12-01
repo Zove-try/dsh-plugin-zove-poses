@@ -458,6 +458,17 @@ body.tour-lock{overflow:hidden}
     <span class="grow"></span>
     <button id="filterToggle" class="pill" style="cursor:pointer;padding:4px 12px" title="筛选">☰ 筛选</button>
     <span class="pill" id="statPose">—</span>
+    <button class="pill" id="updatePill" style="display:none;cursor:pointer;background:#22c55e;color:#04120a;font-weight:900" title="有新版本可用">⬆ 有新版本</button>
+    <div id="updatePop" style="display:none;position:fixed;z-index:300;width:300px;padding:12px 14px;border-radius:12px;
+      background:var(--panel);border:2px solid var(--ink);box-shadow:var(--sh)">
+      <div style="font-weight:900;margin-bottom:6px">发现新版本</div>
+      <div class="note" id="updateText" style="line-height:1.7"></div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <button class="primary" id="updateDo">立即更新</button>
+        <button id="updateLater">稍后</button>
+      </div>
+      <div class="note" id="updateMsg" style="margin-top:8px"></div>
+    </div>
     <button class="pill" id="guideBtn" style="cursor:pointer;font-weight:900" title="安装 / 升级指南">? 指南</button>
     <button class="pill" id="modeBtn" style="cursor:pointer;font-weight:900" title="切换 姿势库 / 自由编辑">🎨 自由编辑</button>
     <button id="settingsBtn" class="pill" style="cursor:pointer;padding:4px 12px" title="设置">⚙ 设置</button>
@@ -1606,6 +1617,8 @@ try { var rl = loadResults(); if(rl.length) renderResults(rl); } catch(e){}
 try { if($('soundOn')) $('soundOn').checked = (localStorage.getItem('zove.sound') !== '0'); } catch(e){}
 try { initSoundUI(); } catch(e){}
 try { updateFavBtn(); } catch(e){}
+setTimeout(function(){ try { checkUpdate(); } catch(e){} }, 1500);
+setInterval(function(){ try { checkUpdate(); } catch(e){} }, 30 * 60 * 1000);
 setTimeout(function(){
   try {
     var guideSeen = localStorage.getItem("zove.guideSeen");
@@ -2283,6 +2296,51 @@ function renderLessons(){
 function openLessons(){ renderLessons(); document.getElementById("lessonModal").className = "modal on"; }
 function closeLessons(){ document.getElementById("lessonModal").className = "modal"; }
 
+var UPDATE_INFO = null;
+function checkUpdate(force){
+  fetch(API + "/version").then(function(r){ return r.json() }).then(function(d){
+    UPDATE_INFO = d;
+    var pill = $("updatePill");
+    if(!pill) return;
+    if(d.hasUpdate){
+      pill.style.display = "inline-flex";
+      pill.textContent = "⬆ 新版本 " + d.remote;
+    } else {
+      pill.style.display = "none";
+    }
+    return d;
+  }).catch(function(){});
+}
+function openUpdatePop(){
+  var pill = $("updatePill"), pop = $("updatePop");
+  if(!pill || !pop || !UPDATE_INFO) return;
+  var r = pill.getBoundingClientRect();
+  pop.style.left = Math.max(10, Math.min(window.innerWidth - 316, r.left - 60)) + "px";
+  pop.style.top = (r.bottom + 8) + "px";
+  pop.style.display = "block";
+  $("updateText").textContent = "当前 " + UPDATE_INFO.local + " → 最新 " + (UPDATE_INFO.remote || "?") + "。更新会从 GitHub 拉取最新文件，不需要重新安装。";
+  $("updateMsg").textContent = "";
+}
+function closeUpdatePop(){ var p = $("updatePop"); if(p) p.style.display = "none"; }
+function doUpdate(){
+  var btn = $("updateDo");
+  btn.disabled = true; btn.textContent = "更新中…";
+  $("updateMsg").textContent = "正在从 GitHub 下载…";
+  fetch(API + "/update", { method: "POST" }).then(function(r){ return r.json() }).then(function(d){
+    btn.disabled = false; btn.textContent = "立即更新";
+    if(d.error){ $("updateMsg").textContent = "失败：" + d.error; return; }
+    if(!d.changed || !d.changed.length){ $("updateMsg").textContent = "已经是最新版本了"; checkUpdate(true); return; }
+    if(d.needsRestart){
+      $("updateMsg").textContent = "已更新 " + d.changed.length + " 个文件，请重启 DSH 生效";
+      $("updateText").textContent = "更新完成：" + d.changed.join("、");
+      $("updatePill").style.display = "none";
+    } else {
+      $("updateMsg").textContent = "已更新，正在刷新…";
+      setTimeout(function(){ location.reload(); }, 700);
+    }
+  }).catch(function(err){ btn.disabled = false; btn.textContent = "立即更新"; $("updateMsg").textContent = "失败：" + err.message; });
+}
+
 function openGuide(){ $("guideModal").className = "modal on"; }
 function closeGuide(seen){ $("guideModal").className = "modal"; if(seen){ try { localStorage.setItem("zove.guideSeen", "1"); } catch(e){} } }
 
@@ -2361,6 +2419,9 @@ document.addEventListener("click", function(e){
   if(gd && t.closest("#guideModal")){ e.preventDefault(); guideGo(gd.getAttribute("data-gd")); return; }
   var gd2 = t.closest("[data-gdpanel]");
   if(gd2){ e.preventDefault(); guideGo(gd2.getAttribute("data-gdpanel")); return; }
+  if(t.closest("#updatePill")){ e.preventDefault(); openUpdatePop(); return; }
+  if(t.closest("#updateLater")){ e.preventDefault(); closeUpdatePop(); return; }
+  if(t.closest("#updateDo")){ e.preventDefault(); doUpdate(); return; }
   if(t.closest("#guideBtn")){
     e.preventDefault();
     var doneMap = {};
