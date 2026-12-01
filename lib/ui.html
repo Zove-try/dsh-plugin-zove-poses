@@ -1989,7 +1989,7 @@ var LESSONS = {
 
       { phase: "第一段 · 连上引擎", title: "④ 确认三个模型都打勾",
         target: "#modelList",
-        text: "主模型 6.8G、编码器 8.9G、VAE 0.6G，三项全绿就对了。\n有打叉的，说明模型没放对位置——去看「装引擎」那节课的模型部分。", before: "openSettings" },
+        text: "三个文件 6.8G、8.9G、0.6G，三项全绿就对了。\n有打叉的，说明哪个文件没放对位置——去看「装引擎」那节课的第 ③ 步。", before: "openSettings" },
 
       { phase: "第一段 · 连上引擎", title: "⑤ 关掉设置，配置结束",
         target: "#closeSettings",
@@ -2055,9 +2055,10 @@ var LESSONS = {
               '也别解压到桌面或 C 盘根目录。解压完外层能看到 <b>ComfyUI</b> 文件夹和 <b>TE启动器</b>。' },
 
       { phase: "装引擎", kind: "external", title: "③ 把模型拖进 ComfyUI\\models", center: true,
-        html: '把网盘「模型」里的 <b>三个子文件夹整个拖进</b> 解压目录的 <b>ComfyUI\\models\\</b>，同名合并：' +
-              '<div class="tree">ComfyUI\models\<br>├─ <span class="s">diffusion_models</span>\  ← 主模型 6.8G<br>├─ <span class="s">text_encoders</span>\     ← 编码器 8.9G<br>└─ <span class="s">vae</span>\              ← VAE 0.6G</div>' +
-              '三个文件夹里各应该有一个 <b>.safetensors</b> 文件。放对了，基础引导里三项会自动打勾。' },
+        html: '网盘「模型」文件夹里有三个文件夹，名字和要放的文件如下：' +
+              '<div class="tree">📁 diffusion_models<br>   └─ <span class="s">qwen_image_2.1_turbo_int8_convrot.safetensors</span>  6.8G<br>📁 text_encoders<br>   └─ <span class="s">qwen3vl_8b_int8_convrot.safetensors</span>  8.9G<br>📁 vae<br>   └─ <span class="s">qwen_image_2.1_vae_bf16.safetensors</span>  0.6G</div>' +
+              '把这 <b>三个文件夹整个拖进</b> 解压目录的 <b>ComfyUI\\models\\</b>，提示同名就选合并。<br>' +
+              '拖完检查一下：每个文件夹里都应该有上面那个 <b>.safetensors</b> 文件。' },
 
       { phase: "装引擎", kind: "external", title: "④ 验证一下能启动（可选）", center: true,
         html: '这一步只是<b>确认装的东西能跑</b>，不是必须一直开着。验证方式二选一：' +
@@ -3167,10 +3168,10 @@ setTimeout(function(){
       <div class="sec"><h3>模型（三件套）</h3>
         <div id="modelList" class="note">检测中…</div>
         <div class="note" style="margin-top:8px;line-height:1.9">
-          下载后放到这三个目录即可，<b>子文件夹随意</b>（直接放根目录也行）：<br>
-          <code>models/diffusion_models/</code> ← 主模型（UNet）<br>
-          <code>models/text_encoders/</code> ← 文本编码器（CLIP）<br>
-          <code>models/vae/</code> ← VAE<br>
+          三个文件分别放在这三个文件夹里（<b>子文件夹随意</b>，直接放根目录也行）：<br>
+          <code>qwen_image_2.1_turbo_int8_convrot.safetensors</code> → <code>models/diffusion_models/</code><br>
+          <code>qwen3vl_8b_int8_convrot.safetensors</code> → <code>models/text_encoders/</code><br>
+          <code>qwen_image_2.1_vae_bf16.safetensors</code> → <code>models/vae/</code><br>
           插件按文件名识别，不认目录名。
         </div>
         <div class="row" style="margin-top:8px">
