@@ -709,12 +709,18 @@ fetch(API+"/status").then(function(r){return r.json()}).then(function(s){
   $("comfy").textContent=s.comfy.up?("ComfyUI "+(s.comfy.version||"")+" :"+s.comfy.port):("ComfyUI 未运行 :"+s.comfy.port);
 });
 
-fetch(API+"/poses").then(function(r){return r.json()}).then(function(d){
-  poses=group(d.items||[]);
-  buildFilters(); applyFilter();
+function reloadPoses(){
+  return fetch(API+"/poses").then(function(r){return r.json()}).then(function(d){
+    poses=group(d.items||[]);
+    buildFilters(); applyFilter();
+    $("statPose").textContent = poses.length + " 个动作 · " + (d.total||0) + " 视角";
+    return d;
+  }).catch(function(){ return null; });
+}
+reloadPoses().then(function(d){
+  if(!d) return;
   restoreState();
   ready = true;
-  $("statPose").textContent=poses.length+" 个动作 · "+(d.total||0)+" 视角";
 });
 
 function group(items){
@@ -1657,6 +1663,14 @@ function saveCfg(patch){
   return fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(patch) })
     .then(function(r){ return r.json() }).catch(function(){});
 }
+function loadCfg(){
+  return fetch(API + "/config").then(function(r){ return r.json() }).then(function(c){
+    window.__zoveCfg = c || {};
+    if($("allowSensitive")) syncSensitiveUI();
+    if($("cfgPort") && c.comfyPort) $("cfgPort").value = c.comfyPort;
+    return c;
+  }).catch(function(){ return null; });
+}
 function loadFastStart(){
   return fetch(API + "/config").then(function(r){ return r.json() }).then(function(c){
     if($("fastStart")) $("fastStart").checked = (c.fastStart !== false);
@@ -2386,8 +2400,11 @@ document.addEventListener("click", function(e){
   var srcBtn = t.closest("[data-src]");
   if(srcBtn){
     e.preventDefault();
-    fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ source: srcBtn.getAttribute("data-src") }) })
-      .then(function(r){ return r.json() }).then(function(){ loadCfg(); applyFilter(); });
+    var wantSrc = srcBtn.getAttribute("data-src");
+    fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ source: wantSrc }) })
+      .then(function(r){ return r.json() })
+      .then(function(){ return loadCfg(); })
+      .then(function(){ afterSourceChange(); });
     return;
   }
   if(t.closest("#diagBtn")){ e.preventDefault(); openDiag(); return; }
@@ -2539,6 +2556,25 @@ document.addEventListener("click", function(e){
       .then(function(r){ return r.json() }).then(function(d){ $("saveDirMsg").textContent = d.ok ? "已打开目录" : ("打不开：" + (d.error || "目录不存在")); });
     return;
   }
+  if(t.closest("#allowSensitive")){
+    e.preventDefault();
+    var box = $("allowSensitive");
+    var want = !box.checked;
+    var c = window.__zoveCfg || {};
+    if(want && c.source !== "local"){
+      $("sensHint").textContent = "需要先切到「本地图库」才能开启。";
+      return;
+    }
+    askSensitive(want).then(function(ok){
+      if(!ok){ box.checked = !want; return; }
+      saveCfg({ allowSensitive: want }).then(function(){
+        return loadCfg();
+      }).then(function(){
+        afterSourceChange();
+      });
+    });
+    return;
+  }
   if(t.closest("#allowCache")){
     setTimeout(function(){ saveCfg({ allowCache: $("allowCache").checked }); syncCacheBtn(); }, 0);
     return;
@@ -2665,6 +2701,48 @@ function stopGeneration(){
       $("stopBtn").style.display = "none";
     });
 }
+
+var SENS_DISCLAIMER = [
+  "开启后，插件会加载「双人动作」这一组姿势（275 个视角）。",
+  "",
+  "你勾选并继续使用，即表示：",
+  "1. 这是你本人的主动选择，功能由你自行使用；",
+  "2. 由此产生的任何内容、用途与后果，由你本人负责；",
+  "3. 与本插件作者、以及 B 站 UP 主「佐为 / Zove-try」无关；",
+  "4. 你已确认所在地区与使用场景允许此类内容。",
+  "",
+  "随时可以在设置里取消勾选，取消后双人动作立即不再加载。"
+].join("\n");
+
+function syncSensitiveUI(){
+  var c = window.__zoveCfg || {};
+  var local = c.source === "local";
+  var on = c.allowSensitive === true;
+  var box = $("allowSensitive"), row = $("sensRow"), hint = $("sensHint");
+  if(box){ box.disabled = !local; box.checked = on && local; }
+  if(row){ row.style.opacity = local ? "1" : ".55"; }
+  if(hint){
+    hint.innerHTML = !local
+      ? "需要先切到「本地图库」才能开启。开启后才会加载双人动作（275 个视角）。"
+      : (on
+          ? "已开启：双人动作会出现在动作库里。取消勾选立即恢复为不加载。"
+          : "当前未开启：双人动作不会加载。勾选后会先弹出免责声明，确认后才生效。");
+  }
+}
+function askSensitive(on){
+  if(!on) return Promise.resolve(true);
+  return new Promise(function(resolve){
+    askResolve = function(v){ resolve(v === true); };
+    $("askTitle").textContent = "开启敏感姿势 · 请确认";
+    $("askMsg").innerHTML = SENS_DISCLAIMER.replace(/\n/g, "<br>");
+    $("askInput").style.display = "none";
+    $("askOk").textContent = "我已知情，开启";
+    $("askCancel").textContent = "取消";
+    $("askModal").className = "modal on";
+  });
+}
+
+function afterSourceChange(){ syncSensitiveUI(); reloadPoses(); }
 
 function syncCacheBtn(){
   var on = $("allowCache") ? $("allowCache").checked : true;
@@ -3208,6 +3286,13 @@ setTimeout(function(){
           <span class="note" id="dlMsg">—</span>
         </div>
         <div class="note">仅用于个人离线使用：缓存下来的图片请勿再分发或商用。不同意免责声明也可以正常在线使用，不影响出图。</div>
+
+        <label class="lock" style="margin-top:10px;opacity:.55" id="sensRow">
+          <input type="checkbox" id="allowSensitive" disabled> 开启敏感姿势（双人动作，默认不加载）
+        </label>
+        <div class="note" id="sensHint" style="line-height:1.7">
+          需要先切到「本地图库」才能开启。开启后才会加载双人动作（275 个视角）。
+        </div>
       </div>
 
       <div class="sec"><h3>生成图片保存位置</h3>
