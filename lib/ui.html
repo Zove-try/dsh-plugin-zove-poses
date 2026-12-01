@@ -2387,7 +2387,7 @@ function doUpdate(){
 function openGuide(){ $("guideModal").className = "modal on"; }
 function closeGuide(seen){ $("guideModal").className = "modal"; if(seen){ try { localStorage.setItem("zove.guideSeen", "1"); } catch(e){} } }
 
-function openSettings(){ $("settingsModal").className = "modal on"; try { initSoundUI(); } catch(e){}; loadCfg().then(function(){ autoDetect(); loadFastStart(); }); }
+function openSettings(){ $("settingsModal").className = "modal on"; try { initSoundUI(); } catch(e){}; try { loadCfg().then(function(){ syncSensitiveUI(); }); } catch(e){}; loadCfg().then(function(){ autoDetect(); loadFastStart(); }); }
 function closeSettings(){ $("settingsModal").className = "modal"; }
 
 document.addEventListener("click", function(e){
@@ -2718,16 +2718,44 @@ function syncSensitiveUI(){
   var c = window.__zoveCfg || {};
   var local = c.source === "local";
   var on = c.allowSensitive === true;
-  var box = $("allowSensitive"), row = $("sensRow"), hint = $("sensHint");
-  if(box){ box.disabled = !local; box.checked = on && local; }
+  var box = $("sensBtn"), row = $("sensRow"), hint = $("sensHint");
+  if(box){
+    box.disabled = !local;
+    box.textContent = (on && local) ? "已开启敏感姿势 · 点击关闭" : "开启敏感姿势（双人动作，默认不加载）";
+    box.style.background = (on && local) ? "#22c55e" : "";
+    box.style.color = (on && local) ? "#04120a" : "";
+  }
   if(row){ row.style.opacity = local ? "1" : ".55"; }
   if(hint){
     hint.innerHTML = !local
       ? "需要先切到「本地图库」才能开启。开启后才会加载双人动作（275 个视角）。"
       : (on
-          ? "已开启：双人动作会出现在动作库里。取消勾选立即恢复为不加载。"
-          : "当前未开启：双人动作不会加载。勾选后会先弹出免责声明，确认后才生效。");
+          ? "已开启：双人动作会出现在动作库里。再点一次即可关闭，关闭后立即不再加载。"
+          : "当前未开启：双人动作不会加载。点击后会先弹出免责声明，确认后才生效。");
   }
+}
+function sensitiveClick(ev){
+  try { ev.preventDefault(); ev.stopPropagation(); } catch(e){}
+  handleSensitiveToggle();
+  return false;
+}
+function handleSensitiveToggle(){
+  var c0 = window.__zoveCfg || {};
+  var want = !(c0.allowSensitive === true);
+  var box = $("sensBtn");
+  var c = window.__zoveCfg || {};
+  if(!c.source){
+    loadCfg().then(function(){ handleSensitiveToggle(); });
+    return;
+  }
+  if(want && c0.source !== "local"){
+    if($("sensHint")) $("sensHint").textContent = "需要先切到「本地图库」才能开启。";
+    return;
+  }
+  askSensitive(want).then(function(ok){
+    if(!ok) return;
+    saveCfg({ allowSensitive: want }).then(function(){ return loadCfg(); }).then(function(){ afterSourceChange(); });
+  });
 }
 function askSensitive(on){
   if(!on) return Promise.resolve(true);
@@ -3287,9 +3315,9 @@ setTimeout(function(){
         </div>
         <div class="note">仅用于个人离线使用：缓存下来的图片请勿再分发或商用。不同意免责声明也可以正常在线使用，不影响出图。</div>
 
-        <label class="lock" style="margin-top:10px;opacity:.55" id="sensRow">
-          <input type="checkbox" id="allowSensitive" disabled> 开启敏感姿势（双人动作，默认不加载）
-        </label>
+        <div class="row" style="margin-top:10px" id="sensRow">
+          <button id="sensBtn" disabled onclick="return sensitiveClick(event)" style="font-weight:900">开启敏感姿势（双人动作，默认不加载）</button>
+        </div>
         <div class="note" id="sensHint" style="line-height:1.7">
           需要先切到「本地图库」才能开启。开启后才会加载双人动作（275 个视角）。
         </div>
