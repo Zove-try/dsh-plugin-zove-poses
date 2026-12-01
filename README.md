@@ -88,9 +88,9 @@ dsh plugin --profile desktop add .
 
 | 文件 | 放到 | 大小 |
 |:--|:--|:--|
-| `qwen_image_2.1_turbo_int8_convrot.safetensors` | `models/diffusion_models/` | 约 6.8 GB |
-| `qwen3vl_8b_int8_convrot.safetensors` | `models/text_encoders/` | 约 8.9 GB |
-| `qwen_image_2.1_vae_bf16.safetensors` | `models/vae/` | 约 0.6 GB |
+| [qwen_image_2.1_turbo_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors) | `models/diffusion_models/` | 约 6.8 GB |
+| [qwen3vl_8b_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors) | `models/text_encoders/` | 约 8.9 GB |
+| [qwen_image_2.1_vae_bf16.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/vae/qwen_image_2.1_vae_bf16.safetensors) | `models/vae/` | 约 0.6 GB |
 
 </details>
 

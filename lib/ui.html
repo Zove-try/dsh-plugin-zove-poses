@@ -1671,13 +1671,17 @@ function renderModels(env){
   if(!box) return;
   if(!env || !env.models){ box.textContent = "无法检测（先在设置里填 ComfyUI 安装目录）"; return; }
   var h = "";
-  var HFM = { diffusion: "https://huggingface.co/models?search=qwen_image_2.1", text_encoder: "https://huggingface.co/models?search=qwen3vl", vae: "https://huggingface.co/models?search=qwen_image_vae" };
+  var HFM = {
+    diffusion: "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors",
+    text_encoder: "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+    vae: "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/vae/qwen_image_2.1_vae_bf16.safetensors"
+  };
   env.models.forEach(function(m){
     h += '<div style="display:flex;gap:8px;align-items:center;margin:3px 0">'
       + '<span style="width:16px">' + (m.ok ? "\u2705" : "\u274c") + '</span>'
       + '<span style="flex:1">' + m.label + (m.ok ? ' <b>' + m.sizeMB + ' MB</b>' : ' <b style="color:#ef4444">缺失</b>') + '</span>'
       + (m.ok ? '<span style="color:#98a2b3;font-size:11px">' + (m.foundFile || "") + '</span>'
-              : '<a class="chip" href="' + (HFM[m.key] || "https://huggingface.co") + '" target="_blank" rel="noopener">HF</a><a class="chip" href="https://pan.quark.cn/s/fc48e27a2bed" target="_blank" rel="noopener">网盘</a>')
+              : '<a class="chip" href="' + (HFM[m.key] || "https://huggingface.co/Comfy-Org/Qwen-Image-2.1") + '" target="_blank" rel="noopener">去 HuggingFace 下载</a>')
       + '</div>';
   });
   h += '<div style="margin-top:6px">' + (env.missing ? '<b style="color:#ef4444">缺 ' + env.missing + ' 个</b>' : '<b style="color:#22c55e">三件套齐了</b>') + (env.modelsDir ? ' \u00b7 ' + env.modelsDir : '') + '</div>';
@@ -2058,7 +2062,8 @@ var LESSONS = {
         html: '网盘「模型」文件夹里有三个文件夹，名字和要放的文件如下：' +
               '<div class="tree">📁 diffusion_models<br>   └─ <span class="s">qwen_image_2.1_turbo_int8_convrot.safetensors</span>  6.8G<br>📁 text_encoders<br>   └─ <span class="s">qwen3vl_8b_int8_convrot.safetensors</span>  8.9G<br>📁 vae<br>   └─ <span class="s">qwen_image_2.1_vae_bf16.safetensors</span>  0.6G</div>' +
               '把这 <b>三个文件夹整个拖进</b> 解压目录的 <b>ComfyUI\\models\\</b>，提示同名就选合并。<br>' +
-              '拖完检查一下：每个文件夹里都应该有上面那个 <b>.safetensors</b> 文件。' },
+              '拖完检查一下：每个文件夹里都应该有上面那个 <b>.safetensors</b> 文件。' +
+              '<div style="margin-top:8px">没有网盘会员？三个文件都在 HuggingFace 上：<br><a class="tour-cta" href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1" target="_blank" rel="noopener" style="margin-top:6px">去 HuggingFace 下载</a></div>' },
 
       { phase: "装引擎", kind: "external", title: "④ 验证一下能启动（可选）", center: true,
         html: '这一步只是<b>确认装的东西能跑</b>，不是必须一直开着。验证方式二选一：' +
@@ -3174,7 +3179,7 @@ setTimeout(function(){
 
       <div class="sec"><h3>本机配置</h3><button id="hwCheckAgain">重新检测显卡 / 内存</button></div>
 
-      <div class="sec"><h3>模型（三件套）</h3>
+      <div class="sec"><h3>模型文件（3 个）</h3>
         <div id="modelList" class="note">检测中…</div>
         <div class="note" style="margin-top:8px;line-height:1.9">
           三个文件分别放在这三个文件夹里（<b>子文件夹随意</b>，直接放根目录也行）：<br>
@@ -3402,10 +3407,10 @@ setTimeout(function(){
               <div class="gd-step"><div class="n">3</div><div class="t">
                 回到网盘，下载下面三个模型文件，放进解压目录里的 <span class="gd-code">ComfyUI\models\</span> 下：
                 <table class="gd-table">
-                  <tr><th>文件</th><th>放到这个文件夹</th><th>大小</th></tr>
-                  <tr><td><span class="gd-code">qwen_image_2.1_turbo_int8_convrot.safetensors</span></td><td><span class="gd-code">models\diffusion_models\</span></td><td>≈6.8 GB</td></tr>
-                  <tr><td><span class="gd-code">qwen3vl_8b_int8_convrot.safetensors</span></td><td><span class="gd-code">models\text_encoders\</span></td><td>≈8.9 GB</td></tr>
-                  <tr><td><span class="gd-code">qwen_image_2.1_vae_bf16.safetensors</span></td><td><span class="gd-code">models\vae\</span></td><td>≈0.6 GB</td></tr>
+                  <tr><th>文件（点击去 HuggingFace 下载）</th><th>放到这个文件夹</th><th>大小</th></tr>
+                  <tr><td><a class="gd-code" href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors" target="_blank" rel="noopener">qwen_image_2.1_turbo_int8_convrot.safetensors</a></td><td><span class="gd-code">models\diffusion_models\</span></td><td>≈6.8 GB</td></tr>
+                  <tr><td><a class="gd-code" href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors" target="_blank" rel="noopener">qwen3vl_8b_int8_convrot.safetensors</a></td><td><span class="gd-code">models\text_encoders\</span></td><td>≈8.9 GB</td></tr>
+                  <tr><td><a class="gd-code" href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/main/vae/qwen_image_2.1_vae_bf16.safetensors" target="_blank" rel="noopener">qwen_image_2.1_vae_bf16.safetensors</a></td><td><span class="gd-code">models\vae\</span></td><td>≈0.6 GB</td></tr>
                 </table>
                 <div class="gd-note">📌 最简单的做法：把网盘「模型」里的三个文件夹<b>整个拖进</b> <span class="gd-code">ComfyUI\models\</span>，同名合并即可。</div>
                 <div class="tree">解压后的整合包<br>└─ 📁 ComfyUI<br>   └─ 📁 <span class="d">models</span><br>      ├─ <span class="s">diffusion_models</span>\  ← qwen_image_2.1_turbo...safetensors  6.8 G<br>      ├─ <span class="s">text_encoders</span>\     ← qwen3vl_8b...safetensors          8.9 G<br>      └─ <span class="s">vae</span>\              ← qwen_image_2.1_vae_...safetensors 0.6 G</div>
