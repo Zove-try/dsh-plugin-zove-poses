@@ -2703,15 +2703,15 @@ function stopGeneration(){
 }
 
 var SENS_DISCLAIMER = [
-  "开启后，插件会加载「双人动作」这一组姿势（275 个视角）。",
+  "本插件只提供工具本身，不提供、也不主张任何具体内容的用途。",
   "",
-  "你勾选并继续使用，即表示：",
-  "1. 这是你本人的主动选择，功能由你自行使用；",
-  "2. 由此产生的任何内容、用途与后果，由你本人负责；",
-  "3. 与本插件作者、以及 B 站 UP 主「佐为 / Zove-try」无关；",
-  "4. 你已确认所在地区与使用场景允许此类内容。",
+  "开启后，插件会加载一部分默认不展示的姿势条目。你点击开启，即表示：",
+  "1. 这是你本人的主动选择；",
+  "2. 如何使用、用于什么目的，完全由你决定；",
+  "3. 由此产生的一切后果由你本人承担，与本插件作者无关；",
+  "4. 你会自行确认所在地区与使用场景的合规性。",
   "",
-  "随时可以在设置里取消勾选，取消后双人动作立即不再加载。"
+  "随时可以关闭，关闭后这部分内容立即不再加载。"
 ].join("\n");
 
 function syncSensitiveUI(){
@@ -2721,17 +2721,17 @@ function syncSensitiveUI(){
   var box = $("sensBtn"), row = $("sensRow"), hint = $("sensHint");
   if(box){
     box.disabled = !local;
-    box.textContent = (on && local) ? "已开启敏感姿势 · 点击关闭" : "开启敏感姿势（双人动作，默认不加载）";
+    box.textContent = (on && local) ? "已开启更多内容 · 点击关闭" : "开启更多姿势内容（默认不加载）";
     box.style.background = (on && local) ? "#22c55e" : "";
     box.style.color = (on && local) ? "#04120a" : "";
   }
   if(row){ row.style.opacity = local ? "1" : ".55"; }
   if(hint){
     hint.innerHTML = !local
-      ? "需要先切到「本地图库」才能开启。开启后才会加载双人动作（275 个视角）。"
+      ? "需要先切到「本地图库」才能开启。开启后会加载更多姿势内容。"
       : (on
-          ? "已开启：双人动作会出现在动作库里。再点一次即可关闭，关闭后立即不再加载。"
-          : "当前未开启：双人动作不会加载。点击后会先弹出免责声明，确认后才生效。");
+          ? "已开启：更多内容会出现在动作库里。再点一次即可关闭，关闭后立即不再加载。"
+          : "当前未开启：这些内容不会加载。点击后会先弹出声明，确认后才生效。");
   }
 }
 function sensitiveClick(ev){
@@ -2761,10 +2761,10 @@ function askSensitive(on){
   if(!on) return Promise.resolve(true);
   return new Promise(function(resolve){
     askResolve = function(v){ resolve(v === true); };
-    $("askTitle").textContent = "开启敏感姿势 · 请确认";
+    $("askTitle").textContent = "开启更多内容 · 请确认";
     $("askMsg").innerHTML = SENS_DISCLAIMER.replace(/\n/g, "<br>");
     $("askInput").style.display = "none";
-    $("askOk").textContent = "我已知情，开启";
+    $("askOk").textContent = "我已了解，开启";
     $("askCancel").textContent = "取消";
     $("askModal").className = "modal on";
   });
@@ -3316,10 +3316,10 @@ setTimeout(function(){
         <div class="note">仅用于个人离线使用：缓存下来的图片请勿再分发或商用。不同意免责声明也可以正常在线使用，不影响出图。</div>
 
         <div class="row" style="margin-top:10px" id="sensRow">
-          <button id="sensBtn" disabled onclick="return sensitiveClick(event)" style="font-weight:900">开启敏感姿势（双人动作，默认不加载）</button>
+          <button id="sensBtn" disabled onclick="return sensitiveClick(event)" style="font-weight:900">开启更多姿势内容（默认不加载）</button>
         </div>
         <div class="note" id="sensHint" style="line-height:1.7">
-          需要先切到「本地图库」才能开启。开启后才会加载双人动作（275 个视角）。
+          需要先切到「本地图库」才能开启。开启后会加载更多姿势内容。
         </div>
       </div>
 
