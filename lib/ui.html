@@ -113,7 +113,7 @@ body{margin:0;background:var(--paper);color:var(--ink);
 #filterToggle{display:none}
 
 /* 小屏（<1000px）：单栏 + 顶部切换 库/生成，筛选仍走抽屉 */
-@media (max-width:1000px){
+@media (max-width:1140px){
   .top{flex-wrap:wrap;gap:8px;padding:8px 10px}
   .searchwrap{order:9;flex:1 1 100%;max-width:none}
   .bigview img{height:190px}
@@ -161,7 +161,10 @@ input[type=search]:focus,textarea:focus{border-color:#000;box-shadow:2px 2px 0 v
 .cpb:hover{background:var(--ac);transform:none;box-shadow:none}
 
 /* ===== right ===== */
-.rbody{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+.rbody{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;overscroll-behavior:contain}
+.rbody>*{flex:0 0 auto}
+#prompt,#freePrompt{min-height:132px}
+#poseOptText,#freeOptText{min-height:120px}
 .views{display:flex;gap:6px;flex-wrap:wrap}
 .vthumb{border:2px solid var(--line);background:#fff;border-radius:9px;padding:4px;cursor:pointer;box-shadow:var(--sh-s);width:66px;text-align:center;transition:.1s}
 .vthumb:hover{transform:translate(-1px,-1px);box-shadow:var(--sh)}
@@ -284,6 +287,11 @@ body.zv-filter-open .main > .panel:first-of-type{transform:translateX(0)}
 #tabbar{display:none !important}
 @media (max-width:980px){
   #rightPanel{flex:0 0 332px;min-width:288px}
+}
+@media (max-width:1200px){
+  .top{gap:8px;padding:8px 10px}
+  .rbody{padding:10px;gap:8px}
+  #prompt,#freePrompt{min-height:110px}
 }
 @media (max-width:760px){
   .main{flex-direction:column}
@@ -491,6 +499,29 @@ body.tour-lock{overflow:hidden}
   padding:2px 8px;border-radius:999px;letter-spacing:.02em}
 #poseOptText,#freeOptText{border-style:dashed}
 #prompt,#freePrompt{border-left:6px solid var(--ok)}
+/* ===== 窄屏修正：单栏 + 顶部切换（覆盖后置的 .main flex 规则） ===== */
+@media (max-width:1180px){
+  .main{display:block !important;overflow:auto;padding:8px}
+  .main>.panel{display:none !important}
+  body.zv-tab-lib .main>.center-panel{display:flex !important}
+  body.zv-tab-gen #rightPanel{display:flex !important}
+  #rightPanel{flex:1 1 auto !important;width:100% !important;max-width:none !important;min-width:0}
+  #gutterR{display:none !important}
+  #tabbar{display:flex !important}
+  #rightPanel .rbody{overflow:auto;padding:10px}
+}
+/* 矮窗口：姿势预览别把提示词挤出去 */
+@media (max-height:920px){
+  .slots .slot img{max-height:150px;object-fit:contain}
+  .slots .slot{min-height:90px}
+}
+/* ===== 窄屏与矮屏：压缩大预览，让提示词留在首屏 ===== */
+@media (max-width:1180px),(max-height:920px){
+  .bigview img{height:168px !important}
+  .slots{grid-template-columns:repeat(4,1fr)}
+  .slots .slot{min-height:74px}
+  #prompt,#freePrompt{min-height:104px}
+}
 </style></head>
 <body>
 <div class="app">
@@ -3703,7 +3734,7 @@ window.addEventListener("load", applyResponsive);
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("#tabbar [data-tab]");
   if(!b) return;
-  switchLibTab(b.getAttribute("data-tab"));
+  switchTab(b.getAttribute("data-tab"));
 }, true);
 setTimeout(applyResponsive, 0);
 setTimeout(applyResponsive, 500);
