@@ -490,6 +490,10 @@ body.tour-lock{overflow:hidden}
   padding:2px 8px;border-radius:999px;letter-spacing:.02em}
 #poseOptText,#freeOptText{border-style:dashed}
 #prompt,#freePrompt{border-left:6px solid var(--ok)}
+#uiReload{position:fixed;right:14px;bottom:14px;z-index:9999;display:none;align-items:center;gap:8px;
+  padding:9px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--ac);color:#141414;
+  font-weight:900;font-size:13px;cursor:pointer;box-shadow:var(--sh)}
+#uiReload.on{display:flex}
 </style></head>
 <body>
 <div class="app">
@@ -2074,7 +2078,7 @@ try { var rl = loadResults(); if(rl.length) renderResults(rl); } catch(e){}
 try { if($('soundOn')) $('soundOn').checked = (localStorage.getItem('zove.sound') !== '0'); } catch(e){}
 try { initSoundUI(); } catch(e){}
 try { updateFavBtn(); } catch(e){}
-setTimeout(function(){ try { initAbout(); checkUpdate(); } catch(e){} }, 1500);
+setTimeout(function(){ try { initAbout(); checkUpdate(); watchUIVersion(); } catch(e){} }, 1500);
 setInterval(function(){ try { checkUpdate(); } catch(e){} }, 30 * 60 * 1000);
 setTimeout(function(){
   try {
@@ -2779,6 +2783,18 @@ function closeLessons(){ document.getElementById("lessonModal").className = "mod
 var GITHUB_URL = "https://github.com/Zove-try/dsh-plugin-zove-poses";
 var BILI_URL = "https://space.bilibili.com/169318349";   // B 站主页（UID 169318349）
 var UPDATE_INFO = null;
+var UI_VER_SEEN = null;
+function watchUIVersion(){
+  function tick(){
+    fetch(API + "/ui-ver").then(function(r){ return r.json() }).then(function(d){
+      if(!d || !d.v) return;
+      if(!UI_VER_SEEN){ UI_VER_SEEN = d.v; return; }
+      if(d.v !== UI_VER_SEEN){ var b = $("uiReload"); if(b) b.className = "on"; }
+    }).catch(function(){});
+  }
+  tick();
+  setInterval(tick, 15000);
+}
 function initAbout(){
   var s = $("aboutStar"), b = $("aboutBili"), v = $("aboutVer");
   if(s) s.href = GITHUB_URL;
@@ -4344,4 +4360,5 @@ setTimeout(function(){
     </div>
   </div>
 </div>
+<button id="uiReload" onclick="location.reload()">🔄 界面已更新 · 点我重载</button>
 </body></html>
