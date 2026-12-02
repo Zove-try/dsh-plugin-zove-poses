@@ -151,7 +151,8 @@ input[type=search]:focus,textarea:focus{border-color:#000;box-shadow:2px 2px 0 v
 .card .badge{position:absolute;top:6px;right:6px;background:var(--ac);border:2px solid var(--line);border-radius:999px;font-size:10px;font-weight:900;padding:0 6px}
 .sentinel{height:2px}
 .hoverprev{position:fixed;z-index:90;display:none;pointer-events:none;background:#fff;border:2px solid var(--ink);border-radius:12px;box-shadow:var(--sh);padding:6px}
-.hoverprev img{display:block;max-width:320px;max-height:70vh;border-radius:8px}
+.hoverprev img{display:block;width:calc(320px * var(--hp-s,1));max-width:none;height:auto;max-height:none;border-radius:8px;object-fit:contain}
+.hoverprev .t .hint{opacity:.6;font-weight:600;margin-left:6px}
 .hoverprev .t{font-size:11px;font-weight:800;color:var(--tx2);padding:4px 2px 0;text-align:center}
 .empty{padding:40px;text-align:center;color:var(--tx2);font-weight:700}
 .card .cp{position:absolute;right:6px;bottom:30px;width:22px;height:22px;display:none;place-items:center;background:#fff;border:2px solid var(--ink);border-radius:7px;font-size:12px;font-weight:900;cursor:pointer;z-index:3}
@@ -3380,10 +3381,36 @@ $("go").onclick=function(){
 };
 
 var hp = null, hpTimer = null, hpUrl = "";
+var HP_SCALE = 1;
+try { HP_SCALE = Math.min(2.2, Math.max(0.5, parseFloat(localStorage.getItem("zove.hpScale")) || 1)); } catch(e){}
+function hpApplyScale(){
+  var hp0 = $("hoverprev");
+  if(hp0) hp0.style.setProperty("--hp-s", String(HP_SCALE));
+}
+function hpReposition(){
+  var hp0 = $("hoverprev");
+  if(!hp0 || hp0.style.display !== "block") return;
+  var w = hp0.offsetWidth, h = hp0.offsetHeight;
+  var left = parseInt(hp0.style.left) || 0, top = parseInt(hp0.style.top) || 0;
+  if(left + w > innerWidth - 8) left = Math.max(8, innerWidth - w - 8);
+  if(top + h > innerHeight - 8) top = Math.max(8, innerHeight - h - 8);
+  hp0.style.left = left + "px"; hp0.style.top = top + "px";
+}
+function hpZoom(delta){
+  HP_SCALE = Math.min(2.2, Math.max(0.5, +(HP_SCALE + delta).toFixed(2)));
+  try { localStorage.setItem("zove.hpScale", String(HP_SCALE)); } catch(e){}
+  hpApplyScale();
+  hpReposition();
+  var t = $("hoverprevT");
+  if(t && t.dataset.base != null) t.innerHTML = t.dataset.base + '<span class="hint">· 滚轮缩放 ' + Math.round(HP_SCALE * 100) + '%</span>';
+}
 function showPrev(url, x, y, label){
   if(!hp) hp = $("hoverprev");
   if(hpUrl !== url){ $("hoverprevImg").src = url; hpUrl = url; }
-  $("hoverprevT").textContent = label || "";
+  var tEl = $("hoverprevT");
+  tEl.dataset.base = label || "";
+  tEl.innerHTML = (label || "") + '<span class="hint">· 滚轮缩放 ' + Math.round(HP_SCALE * 100) + '%</span>';
+  hpApplyScale();
   hp.style.display = "block";
   var w = hp.offsetWidth, h = hp.offsetHeight;
   var left = x + 18, top = y - h / 2;
@@ -3394,6 +3421,13 @@ function showPrev(url, x, y, label){
   hp.style.left = left + "px"; hp.style.top = top + "px";
 }
 function hidePrev(){ if(hp) hp.style.display = "none"; hpUrl = ""; }
+document.addEventListener("wheel", function(e){
+  var hp0 = $("hoverprev");
+  if(!hp0 || hp0.style.display !== "block") return;
+  e.preventDefault();
+  hpZoom(e.deltaY < 0 ? 0.1 : -0.1);
+}, { passive: false });
+
 document.addEventListener("mouseover", function(e){
   var el = e.target.closest && e.target.closest("[data-prev]");
   if(!el) return;
