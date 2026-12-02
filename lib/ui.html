@@ -3712,6 +3712,11 @@ function soundVolume(){
   try { var v = localStorage.getItem("zove.soundVol"); return v == null ? 0.8 : Math.max(0, Math.min(1, +v)); } catch(e){ return 0.8; }
 }
 function initSoundUI(){
+  if($("soundOn")){
+    var on = true;
+    try { on = localStorage.getItem("zove.sound") !== "0"; } catch(e){}
+    $("soundOn").checked = on;
+  }
   var sel = $("soundTone");
   if(sel && sel.options.length === 0){
     sel.innerHTML = SOUND_TONES.map(function(t){ return '<option value="' + t.id + '">' + t.label + '</option>'; }).join("");
