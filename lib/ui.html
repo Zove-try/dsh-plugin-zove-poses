@@ -512,45 +512,23 @@ body.tour-lock{overflow:hidden}
   .main>#gutterR{display:block !important;flex:0 0 8px}
   #rightPanel .rbody{overflow:auto;padding:8px;gap:6px}
 }
-/* 矮窗口：姿势预览别把提示词挤出去 */
-@media (max-height:920px){
-  .slots .slot img{max-height:150px;object-fit:contain}
-  .slots .slot{min-height:90px}
-}
-/* ===== 窄屏与矮屏：压缩大预览，让提示词留在首屏 ===== */
-@media (max-width:1180px),(max-height:920px){
-  .bigview img{height:168px !important}
-  .slots{grid-template-columns:repeat(4,1fr)}
-  .slots .slot{min-height:74px}
-  #prompt,#freePrompt{min-height:104px}
-}
-/* ===== 右栏紧凑：保证提示词与按钮在首屏 ===== */
+/* 右栏间距（不改变原有结构） */
 .rbody{gap:8px}
-.bigview img{height:clamp(120px, 20vh, 220px) !important}
-.slots .slot{min-height:64px}
-#prompt,#freePrompt{min-height:96px}
-/* ===== 窄窗口：收起大预览，把提示词与按钮留在一屏内 ===== */
-@media (max-width:1280px){
-  .bigview{display:none !important}
-  .slots .slot{min-height:56px}
-  .slots .slot b{font-size:12px}
-  .slots .slot span{font-size:10px;line-height:1.3}
-  #prompt,#freePrompt{min-height:104px}
-  }
 /* ===== 生成区：整块单滚动，不再分区各自滚动 ===== */
 #rightPanel{overflow:hidden}
-#rightPanel>.rbody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 10px 18px}
-#rightPanel .rbody>*{flex:0 0 auto;max-height:none;overflow:visible}
+#rightPanel .rbody>*{flex:0 0 auto}
 #rightPanel .out{max-height:none;overflow:visible}
-#rightPanel .views{max-height:none;overflow:visible}
-#rightPanel .slots{max-height:none}
 #rightPanel #go{position:static}
-#posOnly{max-height:none}
-/* ===== 生成区不再被面板高度截断：整页滚动，内容自然高度 ===== */
-.main{align-items:flex-start !important;overflow-y:auto !important}
-.main>.panel.center-panel{position:sticky;top:0;height:calc(100vh - 118px);min-height:0}
-#rightPanel{height:auto !important;max-height:none !important;align-self:auto}
-#rightPanel>.rbody{overflow:visible !important;max-height:none !important}
+/* ===== 各面板独立滚动：滚姿势库不影响生成区 ===== */
+.main{overflow:hidden !important;align-items:stretch !important}
+.main>.panel.center-panel{min-height:0;height:auto}
+.main>.panel.center-panel>.grid{flex:1 1 auto;min-height:0;overflow-y:auto}
+#rightPanel{height:auto;min-height:0;max-height:none}
+#rightPanel>.rbody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+/* 四个图槽始终一行，避免窄窗口下换行把提示词挤出屏幕 */
+.slots{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+.slots .slot{min-height:0}
+.bigview img{max-height:200px}
 </style></head>
 <body>
 <div class="app">
