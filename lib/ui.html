@@ -693,6 +693,45 @@ document.addEventListener("click", function(e){
   try { localStorage.setItem("zove.theme", next); } catch(err){}
   applyTheme(next);
 }, true);
+// ===== 生成快照（优化时必须用这一次的图与词） =====
+var GEN_SNAP = null;
+function snapStart(mode, prompt, refs, extra){
+  GEN_SNAP = { mode: mode, prompt: prompt, refs: (refs || []).slice(), results: [], at: Date.now() };
+  if(extra) for(var k in extra) GEN_SNAP[k] = extra[k];
+  try { localStorage.setItem("zove.genSnap", JSON.stringify(GEN_SNAP)); } catch(e){}
+}
+var SNAPS_BY_RESULT = {};
+function snapshotForResult(file){
+  if(file && SNAPS_BY_RESULT[file]) return SNAPS_BY_RESULT[file];
+  return GEN_SNAP;
+}
+function snapAddResult(images){
+  if(!GEN_SNAP || !images || !images.length) return;
+  images.slice(0, 2).forEach(function(im){
+    GEN_SNAP.results.push({ filename: im.filename, type: im.type || "output", role: "这次生成的结果图" });
+    try {
+      var copy = JSON.parse(JSON.stringify(GEN_SNAP));
+      copy.results = [{ filename: im.filename, type: im.type || "output", role: "这次生成的结果图" }];
+      SNAPS_BY_RESULT[im.filename] = copy;
+    } catch(e){}
+  });
+  try { localStorage.setItem("zove.genSnap", JSON.stringify(GEN_SNAP)); } catch(e){}
+}
+function snapRestore(){
+  try {
+    var s = JSON.parse(localStorage.getItem("zove.genSnap") || "null");
+    if(s && s.prompt) GEN_SNAP = s;
+  } catch(e){}
+}
+function snapPayload(extra){
+  var files = [];
+  if(GEN_SNAP){
+    GEN_SNAP.refs.forEach(function(r){ files.push({ filename: r.file, type: "input", role: r.role || "参考图" }); });
+    (GEN_SNAP.results || []).forEach(function(r){ files.push({ filename: r.filename, type: r.type || "output", role: r.role || "结果图" }); });
+  }
+  return Object.assign({ prompt: GEN_SNAP ? GEN_SNAP.prompt : "", imageCount: (GEN_SNAP ? GEN_SNAP.refs.length : 1), imageFiles: files.slice(0, 4) }, extra || {});
+}
+
 // ===== 我的姿势（独立库） =====
 var LIB_TAB = "pose";          // pose | mine | fav
 var MINE_ITEMS = [];
@@ -1543,9 +1582,18 @@ function refineByImage(file, type, fb){
   var boxEl = isFree ? $("freeOptBox") : $("poseOptBox");
   var txtEl = isFree ? $("freeOptText") : $("poseOptText");
   var roundEl = isFree ? $("freeRound") : $("poseRound");
-  var basePrompt = isFree ? ($("freePrompt").value.trim()) : ($("prompt").value.trim());
-  var n = isFree ? Math.max(1, freeImgs.length || 1) : poseRefCount();
-  var payload = { prompt: basePrompt, imageCount: n, imageFile: file, imageType: type, feedback: fb || "" };
+  var snap = snapshotForResult(file);
+  var files = [];
+  if(snap){
+    snap.refs.forEach(function(r){ files.push({ filename: r.file, type: "input", role: r.role || "参考图" }); });
+    files.push({ filename: file, type: type || "output", role: "这次生成的结果图（要改的就是它）" });
+    (snap.results || []).forEach(function(r){ if(r.filename !== file) files.push({ filename: r.filename, type: r.type || "output", role: "结果图" }); });
+  } else {
+    files.push({ filename: file, type: type || "output", role: "这次生成的结果图（要改的就是它）" });
+  }
+  var basePrompt = snap ? snap.prompt : (isFree ? ($("freePrompt").value.trim()) : ($("prompt").value.trim()));
+  var n = snap ? Math.max(1, snap.refs.length) : (isFree ? Math.max(1, freeImgs.length || 1) : poseRefCount());
+  var payload = { prompt: basePrompt, imageCount: n, imageFiles: files.slice(0, 4), feedback: fb || "" };
   callOptimize(payload, msgEl, function(text){
     if (isFree) { freeRound = 0; } else { poseRound = 0; }
     txtEl.value = text;
@@ -1565,7 +1613,9 @@ function poseRefCount(){
 function optimizePosePrompt(){
   var p = $("prompt").value.trim();
   if(!p){ $("poseOptMsg").textContent = "提示词是空的，先选个姿势"; return; }
-  callOptimize({ prompt: p, imageCount: poseRefCount() }, $("poseOptMsg"), function(text){
+  var noSnap = !GEN_SNAP || !GEN_SNAP.results || !GEN_SNAP.results.length;
+  if(noSnap) $("poseOptMsg").textContent = "还没出过图，先按当前提示词优化（生成一次后会自动带上姿势图和结果图）…";
+  callOptimize(snapPayload(), $("poseOptMsg"), function(text){
     poseRound = 0;
     $("poseOptText").value = text;
     $("poseRound").textContent = "第 1 版";
@@ -1578,7 +1628,7 @@ function refinePosePrompt(){
   var fb = ($("poseFeedback").value || "").trim();
   if(!prev){ $("poseOptMsg").textContent = "先做一次优化"; return; }
   if(!fb){ $("poseOptMsg").textContent = "先写一句修改建议"; return; }
-  callOptimize({ prompt: $("prompt").value.trim() || prev, imageCount: poseRefCount(), previous: prev, feedback: fb }, $("poseOptMsg"), function(text){
+  callOptimize(snapPayload({ previous: prev, feedback: fb }), $("poseOptMsg"), function(text){
     poseRound++;
     $("poseOptText").value = text;
     $("poseFeedback").value = "";
@@ -1637,7 +1687,16 @@ function optimizeFreePrompt(){
   if(!p){ $("freeOptMsg").textContent = "先写点什么再优化"; return; }
   $("freeOptMsg").textContent = "DeepSeek 思考中…";
   $("freeOpt").disabled = true;
-  fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ prompt: p, imageCount: n }) })
+  var _files = [];
+  if(GEN_SNAP && GEN_SNAP.mode === "free"){
+    GEN_SNAP.refs.forEach(function(r){ _files.push({ filename: r.file, type: "input", role: r.role || "参考图" }); });
+    (GEN_SNAP.results || []).forEach(function(r){ _files.push({ filename: r.filename, type: r.type || "output", role: r.role || "结果图" }); });
+  } else {
+    freeImgs.forEach(function(f, i2){ _files.push({ filename: f.file, type: "input", role: "参考图（<image" + (i2 + 1) + ">）" }); });
+  }
+  var _payload = { prompt: p, imageCount: n, imageFiles: _files.slice(0, 4) };
+  if(GEN_SNAP && GEN_SNAP.mode === "free" && GEN_SNAP.results && GEN_SNAP.results.length) _payload.prompt = p;
+  fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(_payload) })
     .then(function(r){ return r.json() }).then(function(d){
       $("freeOpt").disabled = false;
       if(d.error){ $("freeOptMsg").textContent = "失败：" + d.error; return; }
@@ -3119,6 +3178,10 @@ $("go").onclick=function(){
   var chain = Promise.resolve();
   seeds.forEach(function(sd, idx){
     chain = chain.then(function(){
+      if(idx === 0){
+        snapStart("pose", finalPrompt, refs.map(function(r, i2){ return { file: r.file, role: i2 === 0 ? "姿势参考图（图1）" : (i2 === 1 ? "角色参考图（图2）" : "参考图 " + (i2 + 1)) }; }),
+          { poseKey: sel ? sel.key : null, poseName: sel ? (sel.name || sel.key) : "", poseId: (sel && sel.views && sel.views[selView]) ? sel.views[selView].id : null });
+      }
       return fetch(API+"/generate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
         refs:refs,prompt:finalPrompt,resolution:+$("res").value,seed:sd
       })}).then(function(r){return r.json()}).then(function(d){
@@ -3252,6 +3315,7 @@ function runFreeGeneration(refs, prompt){
     else if(m === "random") seeds.push(i === 0 ? base : randSeed());
     else seeds.push(base);
   }
+  snapStart("free", prompt, (refs || []).map(function(r, i2){ return { file: r.file, role: "参考图（<image" + (i2 + 1) + ">）" }; }), {});
   $("go").disabled = true;
   curShot = 1; totalShots = n;
   setBar(0, "已提交，等待开始…");
@@ -3319,6 +3383,7 @@ function finishOne(it, images){
   if(genState.done >= genState.items.length) completeGeneration();
 }
 function appendResults(images, seed){
+  try { snapAddResult(images); } catch(e){}
   rememberResult(images, seed);
   renderResults(loadResults());
 }
