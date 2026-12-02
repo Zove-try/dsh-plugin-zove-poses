@@ -3567,7 +3567,8 @@ function runFreeGeneration(refs, prompt){
 
 function startGeneration(items, opts){
   var resume = !!(opts && opts.resume);
-  genState = { items: items, done: 0, shown: 0, t0: Date.now(), stop: false, resume: resume, notify: !resume };
+  genState = { items: items, done: 0, shown: 0, t0: Date.now(), stop: false, resume: resume, notify: true };
+  try { ensureBgTicker(); } catch(e){}
   if(resume){
     savePending(items);
   } else {
@@ -3582,8 +3583,22 @@ function updateGenProgress(){
   if(!genState) return;
   $("stat").textContent = "生成中 " + genState.done + "/" + genState.items.length + " · " + Math.round((Date.now()-genState.t0)/1000) + "s";
 }
+var bgTicker = null;
+function ensureBgTicker(){
+  if(bgTicker) return;
+  try {
+    var src = "setInterval(function(){ postMessage(1); }, 2500);";
+    bgTicker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+    bgTicker.onmessage = function(){
+      if(!genState || genState.stop) return;
+      genState.items.forEach(function(it){ if(!it.doneFlag) { try { trackResult(it); } catch(e){} } });
+    };
+  } catch(e){ bgTicker = null; }
+}
 function trackResult(it){
   if(!genState || genState.stop) return;
+  if(it.__lastPoll && Date.now() - it.__lastPoll < 1500) return;
+  it.__lastPoll = Date.now();
   fetch(API + "/result?id=" + encodeURIComponent(it.pid)).then(function(r){ return r.json() }).then(function(d){
     if(!genState || genState.stop) return;
     if(d.state === "running"){ setTimeout(function(){ trackResult(it); }, 2500); return; }
@@ -3623,15 +3638,14 @@ function completeGeneration(){
   setBar(100, "完成");
   stopProgressPolling();
   setTimeout(function(){ setBar(null); }, 2500);
-  try {
-    if(genState && genState.notify && !document.hidden) playChime();
-  } catch(e){}
+  try { playChime(); } catch(e){}
 
   $("stat").textContent = "完成 " + ok + " 张" + (genState.items.length - ok > 0 ? "（失败 " + (genState.items.length - ok) + "）" : "") + " · " + secs + "s";
   clearPending();
   afterGenerate(genState.items.map(function(x){ return x.seed }));
   if(!$("out").children.length) $("out").innerHTML = '<div class="note">没有返回图片（看上方状态）</div>';
   genState = null;
+  try { if(bgTicker){ bgTicker.terminate(); bgTicker = null; } } catch(e){}
 }
 
 
@@ -3753,6 +3767,7 @@ function playChime(forceId){
   if(!tone) tone = SOUND_TONES[0];
   ensureAudio();
   if(!actx) return;
+  try { if(actx.state === "suspended") actx.resume(); } catch(e){}
   var now = actx.currentTime;
   tone.notes.forEach(function(f, i){
     var o = actx.createOscillator(), g = actx.createGain();
