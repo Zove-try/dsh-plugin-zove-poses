@@ -216,16 +216,17 @@ button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed;transform:none}
 .lbbox img{max-width:94vw;max-height:82vh;object-fit:contain;background:#fff;border:2px solid var(--line);border-radius:12px}
 .lbbar{display:flex;align-items:center;gap:8px;width:100%}
 #lightbox{cursor:zoom-out}
-#cmp{position:absolute;inset:44px 24px 56px;display:flex;cursor:default}
-.cmpPane{position:relative;flex:1 1 50%;min-width:120px;display:grid;place-items:center;overflow:hidden;
-  background:#0b0f18;border:2px solid var(--line);border-radius:12px}
-.cmpPane img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.cmpTag{position:absolute;left:10px;top:8px;font-size:12px;font-weight:900;padding:3px 9px;border-radius:8px;
-  background:rgba(0,0,0,.6);color:#fff;z-index:2}
-.cmpSplit{flex:0 0 10px;cursor:col-resize;position:relative}
-.cmpSplit::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:3px;height:60%;border-radius:3px;background:var(--ac);opacity:.8}
-.cmpChips{position:absolute;right:10px;bottom:8px;display:flex;gap:6px;z-index:3}
+#cmp{position:absolute;inset:40px 24px 52px;display:none;place-items:center;cursor:ew-resize;touch-action:none;user-select:none}
+.cmpStage{position:relative;display:grid;place-items:center;background:#0b0f18;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.cmpLayer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cmpTopWrap{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}
+.cmpLine{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#ffd400;box-shadow:0 0 10px rgba(255,212,0,.7);display:none}
+.cmpKnob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;
+  display:none;place-items:center;background:#ffd400;color:#141414;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.cmpTagL,.cmpTagR{position:absolute;top:10px;font-size:12px;font-weight:900;padding:3px 9px;border-radius:8px;background:rgba(0,0,0,.62);color:#fff;z-index:3}
+.cmpTagL{left:10px}
+.cmpTagR{right:10px}
+.cmpChips{position:absolute;right:10px;bottom:8px;display:flex;gap:6px;z-index:4}
 #lightbox .lbbox{cursor:default}
 .bgswatch{display:inline-flex;gap:4px;align-items:center}
 .sw{width:20px;height:20px;padding:0;border:2px solid var(--line);border-radius:6px;box-shadow:none;cursor:pointer}
@@ -698,6 +699,29 @@ function cmpGatherRefs(){
   });
   return out;
 }
+var cmpPos = 50, cmpDrag = false;
+function cmpFit(){
+  var a = $("cmpResultImg"), st = $("cmpStage"), box = $("cmp");
+  if(!a || !st || !box || !a.naturalWidth) return;
+  var availW = box.clientWidth, availH = box.clientHeight;
+  if(!availW || !availH) return;
+  var r = Math.min(availW / a.naturalWidth, availH / a.naturalHeight);
+  st.style.width = Math.round(a.naturalWidth * r) + "px";
+  st.style.height = Math.round(a.naturalHeight * r) + "px";
+}
+function cmpApplyPos(pct){
+  cmpPos = Math.max(0, Math.min(100, pct));
+  var wrap = $("cmpTopWrap"), line = $("cmpLine"), knob = $("cmpKnob");
+  if(wrap) wrap.style.clipPath = "inset(0 0 0 " + cmpPos + "%)";
+  if(line){ line.style.left = cmpPos + "%"; line.style.display = "block"; }
+  if(knob){ knob.style.left = cmpPos + "%"; knob.style.display = "grid"; }
+}
+function cmpPosFromEvent(e){
+  var st = $("cmpStage");
+  if(!st) return 50;
+  var r = st.getBoundingClientRect();
+  return ((e.clientX - r.left) / r.width) * 100;
+}
 function cmpRenderChips(){
   var box = $("cmpChips");
   if(!box) return;
@@ -720,42 +744,43 @@ function cmpOpenMode(){
     $("lightboxName").textContent = "没有可对比的参考图（图1/图2/图3 都是空的）";
     return;
   }
-  $("cmpResultImg").src = src;
-  $("cmp").style.display = "flex";
+  var base = $("cmpResultImg");
+  base.onload = function(){ cmpFit(); };
+  base.src = src;
+  if(base.complete) setTimeout(cmpFit, 0);
+  $("cmp").style.display = "grid";
   $("lightboxImg").style.display = "none";
   $("lbCompare").textContent = "⇄ 退出对比";
+  cmpApplyPos(cmpPos || 50);
   cmpSetRef(0);
 }
 function cmpCloseMode(){
   $("cmp").style.display = "none";
   $("lightboxImg").style.display = "";
   $("lbCompare").textContent = "⇄ 对比";
+  var line = $("cmpLine"), knob = $("cmpKnob");
+  if(line) line.style.display = "none";
+  if(knob) knob.style.display = "none";
 }
 (function(){
-  var split = null, pane = null, startX = 0, startW = 0, total = 0;
-  document.addEventListener("mousedown", function(e){
-    var s = e.target.closest && e.target.closest("#cmpSplit");
-    if(!s) return;
-    split = s; pane = $("cmpResult");
-    startX = e.clientX;
-    startW = pane.getBoundingClientRect().width;
-    total = $("cmp").getBoundingClientRect().width - 10;
-    document.body.style.cursor = "col-resize";
+  function down(e){
+    if(!e.target.closest || !e.target.closest("#cmp")) return;
+    cmpDrag = true;
+    cmpApplyPos(cmpPosFromEvent(e));
     e.preventDefault();
-  });
-  window.addEventListener("mousemove", function(e){
-    if(!split) return;
-    var w = Math.max(120, Math.min(total - 120, startW + (e.clientX - startX)));
-    pane.style.flex = "0 0 " + w + "px";
-  });
-  window.addEventListener("mouseup", function(){
-    if(!split) return;
-    split = null; document.body.style.cursor = "";
-  });
+  }
+  function move(e){ if(cmpDrag) cmpApplyPos(cmpPosFromEvent(e)); }
+  function up(){ if(cmpDrag){ cmpDrag = false; } }
+  document.addEventListener("mousedown", down);
+  document.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", up);
+  document.addEventListener("touchstart", function(e){ down(e.touches[0] ? e : e); }, { passive: false });
+  document.addEventListener("touchmove", function(e){ if(cmpDrag && e.touches[0]) { cmpApplyPos(cmpPosFromEvent(e.touches[0])); e.preventDefault(); } }, { passive: false });
+  document.addEventListener("touchend", up);
 })();
 
 function cmpToggle(){
-  if($("cmp").style.display === "flex") cmpCloseMode(); else cmpOpenMode();
+  if($("cmp").style.display === "grid") cmpCloseMode(); else cmpOpenMode();
 }
 
 var VIEW_ORDER = ["front","diag","side","high","low","back"];
@@ -1111,6 +1136,7 @@ function initLayout(){
   if(rw > maxRW()){ rw = maxRW(); }
   applyLayout(lw, rw);
   window.addEventListener("resize", function(){
+  try { if($("cmp") && $("cmp").style.display === "grid") cmpFit(); } catch(e){}
   if(TOUR && TOUR.active && TOUR.steps[TOUR.i]) tourPlace(TOUR.steps[TOUR.i]);
     var cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--rw")) || 392;
     if(cur > maxRW()) applyLayout(null, maxRW());
@@ -3485,9 +3511,14 @@ setTimeout(function(){
   <div class="lbbox">
     <img id="lightboxImg" alt="">
     <div id="cmp" style="display:none">
-      <div class="cmpPane" id="cmpResult"><div class="cmpTag">生成结果</div><img id="cmpResultImg" alt=""></div>
-      <div class="cmpSplit" id="cmpSplit"></div>
-      <div class="cmpPane" id="cmpRef"><div class="cmpTag" id="cmpRefTag">参考图</div><img id="cmpRefImg" alt=""></div>
+      <div class="cmpStage" id="cmpStage">
+        <img class="cmpLayer" id="cmpResultImg" alt="">
+        <div class="cmpTopWrap" id="cmpTopWrap"><img class="cmpLayer" id="cmpRefImg" alt=""></div>
+        <div class="cmpLine" id="cmpLine"></div>
+        <div class="cmpKnob" id="cmpKnob">⇄</div>
+        <div class="cmpTagL">生成结果</div>
+        <div class="cmpTagR" id="cmpRefTag">参考图</div>
+      </div>
       <div class="cmpChips" id="cmpChips"></div>
     </div>
     <div class="lbbar">
