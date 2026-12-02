@@ -3663,11 +3663,11 @@ setTimeout(function(){
 
       <div class="sec"><h3>生成图片保存位置</h3>
         <div class="row" style="gap:6px">
-          <input type="text" id="saveDir" placeholder="留空 = 只留在 ComfyUI 的 output" style="flex:1">
+          <input type="text" id="saveDir" placeholder="留空 = 留在 ComfyUI 的 output 目录" style="flex:1">
           <button id="saveDirPick">浏览…</button>
           <button id="saveDirOpen">打开</button>
         </div>
-        <label class="lock" style="margin-top:6px"><input type="checkbox" id="saveAuto" checked> 每张生成完成后自动复制一份到这里</label>
+        <label class="lock" style="margin-top:6px"><input type="checkbox" id="saveAuto" checked> 生成完成后直接把图片移动到这个文件夹（ComfyUI 输出目录里不再保留）</label>
         <div class="note" id="saveDirMsg">—</div>
       </div>
 
