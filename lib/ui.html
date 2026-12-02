@@ -2112,7 +2112,7 @@ try { var rl = loadResults(); if(rl.length) renderResults(rl); } catch(e){}
 try { if($('soundOn')) $('soundOn').checked = (localStorage.getItem('zove.sound') !== '0'); } catch(e){}
 try { initSoundUI(); } catch(e){}
 try { updateFavBtn(); } catch(e){}
-setTimeout(function(){ try { initAbout(); checkUpdate(); watchUIVersion(); } catch(e){} }, 1500);
+setTimeout(function(){ try { initAbout(); checkUpdate(); watchUIVersion(); startHeartbeat(); } catch(e){} }, 1500);
 setInterval(function(){ try { checkUpdate(); } catch(e){} }, 30 * 60 * 1000);
 setTimeout(function(){
   try {
@@ -2818,6 +2818,11 @@ var GITHUB_URL = "https://github.com/Zove-try/dsh-plugin-zove-poses";
 var BILI_URL = "https://space.bilibili.com/169318349";   // B 站主页（UID 169318349）
 var UPDATE_INFO = null;
 var UI_VER_SEEN = null;
+function startHeartbeat(){
+  function beat(){ try { fetch(API + "/alive", { method: "POST" }).catch(function(){}); } catch(e){} }
+  beat();
+  setInterval(beat, 3000);
+}
 function watchUIVersion(){
   function tick(){
     fetch(API + "/ui-ver").then(function(r){ return r.json() }).then(function(d){
@@ -3095,7 +3100,10 @@ document.addEventListener("click", function(e){
     return;
   }
   if(t.closest("#saveAuto")){ setTimeout(function(){ saveCfg({ saveAuto: $("saveAuto").checked }); }, 0); return; }
-  if(t.closest("#soundOn")){ setTimeout(function(){ try { localStorage.setItem("zove.sound", $("soundOn").checked ? "1" : "0"); } catch(e){} }, 0); return; }
+  if(t.closest("#soundOn")){ setTimeout(function(){
+    try { localStorage.setItem("zove.sound", $("soundOn").checked ? "1" : "0"); } catch(e){}
+    try { fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ soundOn: $("soundOn").checked }) }).catch(function(){}); } catch(e){}
+  }, 0); return; }
   if(t.closest("#soundTest")){ e.preventDefault(); var st = $("soundTone"); var tv = st ? st.value : null; if(tv){ try { localStorage.setItem("zove.soundTone", tv); } catch(err){} } playChime(tv || undefined); return; }
   if(t.closest("#soundClear")){ e.preventDefault(); try { localStorage.removeItem("zove.soundCustom"); } catch(err){}; $("soundCustomMsg").textContent = "已清除"; return; }
   if(t.closest("#soundUpload")){ e.preventDefault(); $("soundFile").click(); return; }
