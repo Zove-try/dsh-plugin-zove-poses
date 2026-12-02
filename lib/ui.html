@@ -3145,8 +3145,9 @@ document.addEventListener("click", function(e){
   if(t.closest("#lbDownload")){ e.preventDefault(); return; }
   if(t.closest("[data-openfile]")){
     e.preventDefault();
-    fetch(API + "/openfolder?which=output").then(function(r){ return r.json() }).then(function(d){
-      if(!d.ok) alert("打不开输出目录：" + (d.error || ""));
+    var fn = t.getAttribute("data-openfile") || "";
+    fetch(API + "/openfolder?which=output&file=" + encodeURIComponent(fn)).then(function(r){ return r.json() }).then(function(d){
+      if(!d.ok) alert("打不开目录：" + (d.error || ""));
     });
     return;
   }
