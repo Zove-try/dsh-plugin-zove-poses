@@ -3619,6 +3619,7 @@ function trackResult(it){
     if(!genState || genState.stop) return;
     if(d.state === "running"){ setTimeout(function(){ trackResult(it); }, 2500); return; }
     if(d.state === "error" || !d.images || !d.images.length){ it.failed = true; showDiagBtn(d.error || d.message || "生成失败"); finishOne(it, []); return; }
+    if(d.serverNotified) it.serverNotified = true;
     finishOne(it, d.images);
   }).catch(function(){
     if(!genState || genState.stop) return;
@@ -3654,7 +3655,10 @@ function completeGeneration(){
   setBar(100, "完成");
   stopProgressPolling();
   setTimeout(function(){ setBar(null); }, 2500);
-  try { playChime(); } catch(e){}
+  try {
+    var anySelf = genState.items.some(function(x){ return !x.serverNotified; });
+    if(anySelf) playChime();
+  } catch(e){}
 
   $("stat").textContent = "完成 " + ok + " 张" + (genState.items.length - ok > 0 ? "（失败 " + (genState.items.length - ok) + "）" : "") + " · " + secs + "s";
   clearPending();
