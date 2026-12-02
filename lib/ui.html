@@ -1987,7 +1987,7 @@ var STATE_KEY = "zove.state";
 var activePids = [], cancelled = false;
 var RESULTS_KEY = "zove.results";
 function saveResults(list){
-  try { localStorage.setItem(RESULTS_KEY, JSON.stringify(list.slice(-24))); } catch(e){}
+  try { localStorage.setItem(RESULTS_KEY, JSON.stringify(list.slice(0, 24))); } catch(e){}
 }
 function loadResults(){
   try { return JSON.parse(localStorage.getItem(RESULTS_KEY) || "[]"); } catch(e){ return []; }
@@ -2014,12 +2014,10 @@ function renderResults(list){
 }
 function rememberResult(images, seed){
   var list = loadResults();
-  for (var i = 0; i < images.length; i++){
-    var fn = images[i].filename;
-    list = list.filter(function(x){ return x.filename !== fn; });   // 去重，避免重进页面后重复
-    list.unshift({ filename: fn, type: images[i].type, seed: seed }); // 新的排最前
-  }
-  saveResults(list);
+  var fresh = images.map(function(im){ return { filename: im.filename, type: im.type, seed: seed }; });
+  var names = fresh.map(function(x){ return x.filename; });
+  list = list.filter(function(x){ return names.indexOf(x.filename) < 0; });  // 去重
+  saveResults(fresh.concat(list));                                            // 新→旧
 }
 var restoring = false, ready = false;
 function saveState(){
