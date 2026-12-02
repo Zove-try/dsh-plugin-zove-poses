@@ -589,7 +589,7 @@ body.tour-lock{overflow:hidden}
             <button class="mini" id="freeAdd">+ 加一张图</button></div>
           <div class="note">上传 1–8 张参考图，顺序即 <b>&lt;image1&gt;、&lt;image2&gt;…</b>，提示词里可以直接用这些标签。</div>
           <div id="freeSlots" class="slots"></div>
-          <div class="h">常用模板 <span class="note" style="letter-spacing:0;text-transform:none">（先按图写词，确认后再点「开始生成」）</span></div>
+          <div class="h">常用模板 <span class="note" style="letter-spacing:0;text-transform:none">（只填入提示词，不会调用模型；想按图改写再自己点优化）</span></div>
           <div class="chips" id="freeTpl"></div>
           <div class="h">画幅比例</div>
           <div class="chips" id="freeRatio">
@@ -1448,35 +1448,12 @@ function applyTemplate(id){
   var n = uploadCount();
   if(n < t.need){ $("stat").textContent = "「" + t.label + "」需要 " + t.need + " 张参考图，先上传"; return; }
 
-  var refs = [];
-  for(var k = 0; k < freeImgs.length; k++) if(freeImgs[k] && freeImgs[k].file) refs.push({ file: freeImgs[k].file });
-  var imgs = refs.slice(0, 4).map(function(r){ return { filename: r.file, type: "input" }; });
-
-  $("freePrompt").value = t.prompt;          // 先放模板原文
+  // 只把模板提示词填进输入框，不调用任何模型；需要按图优化时由用户自己点按钮
+  $("freePrompt").value = t.prompt;
   saveFreeState();
-  $("stat").textContent = "「" + t.label + "」：正在按这 " + n + " 张图写提示词…";
-  $("freeOptMsg").textContent = "DeepSeek 正在看图为「" + t.label + "」写提示词…";
-
-  fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"},
-    body: JSON.stringify({ prompt: t.prompt, imageCount: n, imageFiles: imgs }) })
-    .then(function(r){ return r.json() }).then(function(d){
-      var finalP = d.text || t.prompt;
-      $("freePrompt").value = finalP;        // 显示真正要用的一版
-      saveFreeState();
-      freeRound = 0;
-      $("freeOptText").value = finalP;
-      $("freeRound").textContent = d.text ? "按图生成" : "模板原文";
-      $("freeOptBox").style.display = "block";
-      $("freeOptMsg").textContent = d.error
-        ? ("按图写词失败（" + d.error + "），可先用模板原文，或点「按建议再改」")
-        : "已按 " + n + " 张图写好，可以改；确认后点「开始生成」";
-      $("stat").textContent = d.text
-        ? "「" + t.label + "」提示词已按 " + n + " 张图写好，确认后点「开始生成」"
-        : "「" + t.label + "」已用模板原文，确认后点「开始生成」";
-    }).catch(function(err){
-      $("freeOptMsg").textContent = "按图写词失败：" + err.message;
-      $("stat").textContent = "「" + t.label + "」已用模板原文，确认后点「开始生成」";
-    });
+  $("freeOptBox").style.display = "none";
+  $("freeOptMsg").textContent = "已填入「" + t.label + "」模板提示词";
+  $("stat").textContent = "已填入「" + t.label + "」提示词，可直接生成；想按你的图改写就点「✨ 让 DeepSeek 帮我优化」";
 }
 
 function optimizeFreePrompt(){
