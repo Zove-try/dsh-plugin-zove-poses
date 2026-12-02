@@ -1281,7 +1281,23 @@ function setSlot(i,obj){
   if(im) im.remove(); if(xx) xx.remove();
   if(!obj){ el.className="slot"; return }
   el.className="slot has";
-  var img=document.createElement("img"); img.src=obj.src; el.insertBefore(img,el.firstChild);
+  var img=document.createElement("img"); img.src=obj.src;
+  img.setAttribute("data-prev", obj.src);
+  img.setAttribute("data-name", obj.name || ("图" + i));
+  img.style.cursor = "zoom-in";
+  img.title = "点一下看大图 · 悬停预览";
+  img.onclick = function(ev){
+    ev.stopPropagation();
+    $("lightboxImg").src = obj.src;
+    $("lightboxName").textContent = obj.name || ("图" + i);
+    $("lbDownload").href = obj.src;
+    $("lbDownload").setAttribute("download", obj.name || "image.png");
+    $("lbCopy").setAttribute("data-cp", obj.src);
+    $("lbCopy").setAttribute("data-cp-name", obj.name || "image.png");
+    try { cmpCloseMode(); } catch(e){}
+    $("lightbox").className = "modal on";
+  };
+  el.insertBefore(img,el.firstChild);
   if(typeof updateBgUI === 'function') setTimeout(updateBgUI, 0);
   var x=document.createElement("span"); x.className="x"; x.textContent="×"; x.title="移除"; el.appendChild(x);
 }
@@ -1527,7 +1543,7 @@ function renderFreeSlots(){
     var it = freeImgs[i];
     h += '<div class="slot has" data-fi="' + i + '">'
       + '<b>图' + (i+1) + '</b>'
-      + (it.src ? '<img src="' + it.src + '">' : '')
+      + (it.src ? '<img src="' + it.src + '" data-prev="' + it.src + '" data-name="' + (it.name || ("图" + (i+1))) + '" style="cursor:zoom-in" title="点一下看大图 · 悬停预览" data-fbig="' + i + '">' : '')
       + '<span>&lt;image' + (i+1) + '&gt;</span>'
       + '<span class="x" data-fx="' + i + '">×</span></div>';
   }
@@ -1535,6 +1551,21 @@ function renderFreeSlots(){
     h += '<div class="slot" id="freePick"><b>+</b><span>点击 / 拖入</span></div>';
   }
   box.innerHTML = h;
+  Array.prototype.forEach.call(box.querySelectorAll("[data-fbig]"), function(im){
+    im.onclick = function(ev){
+      ev.stopPropagation();
+      var idx = +im.getAttribute("data-fbig");
+      var it = freeImgs[idx]; if(!it) return;
+      $("lightboxImg").src = it.src;
+      $("lightboxName").textContent = it.name || ("图" + (idx+1));
+      $("lbDownload").href = it.src;
+      $("lbDownload").setAttribute("download", it.name || "image.png");
+      $("lbCopy").setAttribute("data-cp", it.src);
+      $("lbCopy").setAttribute("data-cp-name", it.name || "image.png");
+      try { cmpCloseMode(); } catch(e){}
+      $("lightbox").className = "modal on";
+    };
+  });
   var pick = $("freePick");
   if(pick){
     var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.hidden = true;
