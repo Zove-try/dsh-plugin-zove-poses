@@ -2888,7 +2888,18 @@ function doUpdate(){
 function openGuide(){ $("guideModal").className = "modal on"; }
 function closeGuide(seen){ $("guideModal").className = "modal"; if(seen){ try { localStorage.setItem("zove.guideSeen", "1"); } catch(e){} } }
 
-function openSettings(){ $("settingsModal").className = "modal on"; try { initSoundUI(); } catch(e){}; try { loadCfg().then(function(){ syncSensitiveUI(); }); } catch(e){}; loadCfg().then(function(){ autoDetect(); loadFastStart(); }); }
+function openSettings(){
+  $("settingsModal").className = "modal on";
+  try { initSoundUI(); } catch(e){}
+  // 每次打开设置都把开关状态回填（设置弹层在脚本之后，启动时抓不到元素）
+  try {
+    if(window.__zvDim === undefined){ try { window.__zvDim = localStorage.getItem("zove.dim") === "0" ? "0" : "1"; } catch(e){ window.__zvDim = "1"; } }
+    if($("dimArt")) $("dimArt").checked = window.__zvDim !== "0";
+    syncInvert();
+  } catch(e){}
+  try { loadCfg().then(function(){ syncSensitiveUI(); }); } catch(e){}
+  loadCfg().then(function(){ autoDetect(); loadFastStart(); });
+}
 function closeSettings(){ $("settingsModal").className = "modal"; }
 
 document.addEventListener("click", function(e){
