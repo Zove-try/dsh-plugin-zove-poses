@@ -1521,8 +1521,9 @@ function refineFreePrompt(){
   var fb = ($("freeFeedback").value || "").trim();
   if(!prev){ $("freeOptMsg").textContent = "还没有可修改的版本，先做一次优化"; return; }
   if(!fb){ $("freeOptMsg").textContent = "先写一句修改建议"; return; }
-  var n = Math.max(1, freeImgs.length || 1);
-  callOptimize({ prompt: $("freePrompt").value.trim() || prev, imageCount: n, previous: prev, feedback: fb }, $("freeOptMsg"), function(text){
+  var _rf = [];
+  freeImgs.forEach(function(f, i2){ if(f && f.file) _rf.push({ filename: f.file, type: "input", role: "用户的参考图 <image" + (i2 + 1) + ">" }); });
+  callOptimize({ prompt: $("freePrompt").value.trim() || prev, imageCount: Math.max(1, _rf.length), imageFiles: _rf.slice(0, 8), previous: prev, feedback: fb }, $("freeOptMsg"), function(text){
     freeRound++;
     $("freeOptText").value = text;
     $("freeFeedback").value = "";
@@ -1688,14 +1689,10 @@ function optimizeFreePrompt(){
   $("freeOptMsg").textContent = "DeepSeek 思考中…";
   $("freeOpt").disabled = true;
   var _files = [];
-  if(GEN_SNAP && GEN_SNAP.mode === "free"){
-    GEN_SNAP.refs.forEach(function(r){ _files.push({ filename: r.file, type: "input", role: r.role || "参考图" }); });
-    (GEN_SNAP.results || []).forEach(function(r){ _files.push({ filename: r.filename, type: r.type || "output", role: r.role || "结果图" }); });
-  } else {
-    freeImgs.forEach(function(f, i2){ _files.push({ filename: f.file, type: "input", role: "参考图（<image" + (i2 + 1) + ">）" }); });
-  }
-  var _payload = { prompt: p, imageCount: n, imageFiles: _files.slice(0, 4) };
-  if(GEN_SNAP && GEN_SNAP.mode === "free" && GEN_SNAP.results && GEN_SNAP.results.length) _payload.prompt = p;
+  freeImgs.forEach(function(f, i2){
+    if(f && f.file) _files.push({ filename: f.file, type: "input", role: "用户的参考图 <image" + (i2 + 1) + ">" });
+  });
+  var _payload = { prompt: p, imageCount: Math.max(1, _files.length), imageFiles: _files.slice(0, 8) };
   fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(_payload) })
     .then(function(r){ return r.json() }).then(function(d){
       $("freeOpt").disabled = false;
