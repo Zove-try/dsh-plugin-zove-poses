@@ -2013,7 +2013,11 @@ function renderResults(list){
 }
 function rememberResult(images, seed){
   var list = loadResults();
-  for (var i = 0; i < images.length; i++) list.push({ filename: images[i].filename, type: images[i].type, seed: seed });
+  for (var i = 0; i < images.length; i++){
+    var fn = images[i].filename;
+    list = list.filter(function(x){ return x.filename !== fn; });   // 去重，避免重进页面后重复
+    list.unshift({ filename: fn, type: images[i].type, seed: seed }); // 新的排最前
+  }
   saveResults(list);
 }
 var restoring = false, ready = false;
@@ -3518,11 +3522,16 @@ function runFreeGeneration(refs, prompt){
   });
 }
 
-function startGeneration(items){
-  savePending(items);
-  genState = { items: items, done: 0, shown: 0, t0: Date.now(), stop: false };
-  $("out").innerHTML = "";
-  saveResults([]);
+function startGeneration(items, opts){
+  var resume = !!(opts && opts.resume);
+  genState = { items: items, done: 0, shown: 0, t0: Date.now(), stop: false, resume: resume, notify: !resume };
+  if(resume){
+    savePending(items);
+  } else {
+    savePending(items);
+    $("out").innerHTML = "";
+    saveResults([]);
+  }
   items.forEach(function(it){ it.failed = false; it.doneFlag = false; trackResult(it); });
   updateGenProgress();
 }
@@ -3571,7 +3580,10 @@ function completeGeneration(){
   setBar(100, "完成");
   stopProgressPolling();
   setTimeout(function(){ setBar(null); }, 2500);
-  playChime();
+  try {
+    if(genState && genState.notify && !document.hidden) playChime();
+  } catch(e){}
+
   $("stat").textContent = "完成 " + ok + " 张" + (genState.items.length - ok > 0 ? "（失败 " + (genState.items.length - ok) + "）" : "") + " · " + secs + "s";
   clearPending();
   afterGenerate(genState.items.map(function(x){ return x.seed }));
@@ -3765,7 +3777,7 @@ setTimeout(function(){
     var pend = readPending();
     if(pend.length && !genState){
       $("stopBtn").style.display = "inline-block";
-      startGeneration(pend);
+      startGeneration(pend, { resume: true });
     }
   } catch(e){}
   try {
