@@ -216,6 +216,16 @@ button:disabled{opacity:.45;box-shadow:none;cursor:not-allowed;transform:none}
 .lbbox img{max-width:94vw;max-height:82vh;object-fit:contain;background:#fff;border:2px solid var(--line);border-radius:12px}
 .lbbar{display:flex;align-items:center;gap:8px;width:100%}
 #lightbox{cursor:zoom-out}
+#cmp{position:absolute;inset:44px 24px 56px;display:flex;cursor:default}
+.cmpPane{position:relative;flex:1 1 50%;min-width:120px;display:grid;place-items:center;overflow:hidden;
+  background:#0b0f18;border:2px solid var(--line);border-radius:12px}
+.cmpPane img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.cmpTag{position:absolute;left:10px;top:8px;font-size:12px;font-weight:900;padding:3px 9px;border-radius:8px;
+  background:rgba(0,0,0,.6);color:#fff;z-index:2}
+.cmpSplit{flex:0 0 10px;cursor:col-resize;position:relative}
+.cmpSplit::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:3px;height:60%;border-radius:3px;background:var(--ac);opacity:.8}
+.cmpChips{position:absolute;right:10px;bottom:8px;display:flex;gap:6px;z-index:3}
 #lightbox .lbbox{cursor:default}
 .bgswatch{display:inline-flex;gap:4px;align-items:center}
 .sw{width:20px;height:20px;padding:0;border:2px solid var(--line);border-radius:6px;box-shadow:none;cursor:pointer}
@@ -675,6 +685,79 @@ document.addEventListener("click", function(e){
   try { localStorage.setItem("zove.theme", next); } catch(err){}
   applyTheme(next);
 }, true);
+// ===== 大图对比 =====
+var cmpRefs = [], cmpIdx = 0;
+function cmpGatherRefs(){
+  var out = [];
+  [1,2,3].forEach(function(i){
+    var s = slots[i];
+    if(!s) return;
+    var src = s.src || (s.file ? "/plugins/zove-poses/api/input?name=" + encodeURIComponent(s.file) : "");
+    if(!src) return;
+    out.push({ i: i, label: i === 1 ? "图1 姿势" : (i === 2 ? "图2 角色" : "图3 第二人"), src: src });
+  });
+  return out;
+}
+function cmpRenderChips(){
+  var box = $("cmpChips");
+  if(!box) return;
+  box.innerHTML = cmpRefs.map(function(r, k){
+    return '<button class="chip' + (k === cmpIdx ? " on" : "") + '" data-cmp="' + k + '">' + r.label + '</button>';
+  }).join("");
+}
+function cmpSetRef(k){
+  if(!cmpRefs.length) return;
+  cmpIdx = Math.max(0, Math.min(cmpRefs.length - 1, k));
+  $("cmpRefImg").src = cmpRefs[cmpIdx].src;
+  $("cmpRefTag").textContent = cmpRefs[cmpIdx].label;
+  cmpRenderChips();
+}
+function cmpOpenMode(){
+  var src = $("lightboxImg").getAttribute("src");
+  if(!src) return;
+  cmpRefs = cmpGatherRefs();
+  if(!cmpRefs.length){
+    $("lightboxName").textContent = "没有可对比的参考图（图1/图2/图3 都是空的）";
+    return;
+  }
+  $("cmpResultImg").src = src;
+  $("cmp").style.display = "flex";
+  $("lightboxImg").style.display = "none";
+  $("lbCompare").textContent = "⇄ 退出对比";
+  cmpSetRef(0);
+}
+function cmpCloseMode(){
+  $("cmp").style.display = "none";
+  $("lightboxImg").style.display = "";
+  $("lbCompare").textContent = "⇄ 对比";
+}
+(function(){
+  var split = null, pane = null, startX = 0, startW = 0, total = 0;
+  document.addEventListener("mousedown", function(e){
+    var s = e.target.closest && e.target.closest("#cmpSplit");
+    if(!s) return;
+    split = s; pane = $("cmpResult");
+    startX = e.clientX;
+    startW = pane.getBoundingClientRect().width;
+    total = $("cmp").getBoundingClientRect().width - 10;
+    document.body.style.cursor = "col-resize";
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", function(e){
+    if(!split) return;
+    var w = Math.max(120, Math.min(total - 120, startW + (e.clientX - startX)));
+    pane.style.flex = "0 0 " + w + "px";
+  });
+  window.addEventListener("mouseup", function(){
+    if(!split) return;
+    split = null; document.body.style.cursor = "";
+  });
+})();
+
+function cmpToggle(){
+  if($("cmp").style.display === "flex") cmpCloseMode(); else cmpOpenMode();
+}
+
 var VIEW_ORDER = ["front","diag","side","high","low","back"];
 var VIEW_LABEL = { front:"正面", diag:"斜侧", side:"侧面", high:"俯视", low:"仰视", back:"背面" };
 
@@ -2601,7 +2684,16 @@ document.addEventListener("click", function(e){
   if(t.closest("#hwAllow")){ e.preventDefault(); runHwCheck(); return; }
   if(t.closest("#hwSkip")){ e.preventDefault(); $("hwModal").className = "modal"; try{ localStorage.setItem("zove.hwDone","1"); }catch(e){} return; }
   if(t.closest("#hwCheckAgain")){ e.preventDefault(); $("hwModal").className = "modal on"; runHwCheck(); return; }
-  if(t.closest("#lbClose") || (t.closest("#lightbox") && !t.closest(".lbbox"))){ e.preventDefault(); $("lightbox").className = "modal"; $("lightboxImg").src = ""; return; }
+  if(t.closest("#lbClose") || (t.closest("#lightbox") && !t.closest(".lbbox"))){
+    e.preventDefault();
+    try { cmpCloseMode(); } catch(err){}
+    $("lightbox").className = "modal";
+    $("lightboxImg").src = "";
+    return;
+  }
+  if(t.closest("#lbCompare")){ e.preventDefault(); cmpToggle(); return; }
+  var cmpChip = t.closest("[data-cmp]");
+  if(cmpChip){ e.preventDefault(); cmpSetRef(Number(cmpChip.getAttribute("data-cmp"))); return; }
   if(t.closest("#lbDownload")){ e.preventDefault(); return; }
   if(t.closest("[data-openfile]")){
     e.preventDefault();
@@ -2621,6 +2713,7 @@ document.addEventListener("click", function(e){
     $("lbDownload").setAttribute("download", nm);
     $("lbCopy").setAttribute("data-cp", src);
     $("lbCopy").setAttribute("data-cp-name", nm);
+    try { cmpCloseMode(); } catch(err){}
     $("lightbox").className = "modal on";
     return;
   }
@@ -3391,10 +3484,17 @@ setTimeout(function(){
 <div class="modal" id="lightbox">
   <div class="lbbox">
     <img id="lightboxImg" alt="">
+    <div id="cmp" style="display:none">
+      <div class="cmpPane" id="cmpResult"><div class="cmpTag">生成结果</div><img id="cmpResultImg" alt=""></div>
+      <div class="cmpSplit" id="cmpSplit"></div>
+      <div class="cmpPane" id="cmpRef"><div class="cmpTag" id="cmpRefTag">参考图</div><img id="cmpRefImg" alt=""></div>
+      <div class="cmpChips" id="cmpChips"></div>
+    </div>
     <div class="lbbar">
       <span class="note" id="lightboxName"></span><span class="grow"></span>
       <a class="chip" id="lbDownload" download>下载</a>
       <button class="chip" id="lbCopy">复制</button>
+      <button class="chip" id="lbCompare">⇄ 对比</button>
       <button class="chip" id="lbClose">关闭</button>
     </div>
   </div>
