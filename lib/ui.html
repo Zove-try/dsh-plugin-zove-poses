@@ -481,6 +481,16 @@ body.tour-lock{overflow:hidden}
 @keyframes optShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
 .opt-flash{animation:optFlash .9s ease}
 @keyframes optFlash{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--ac) 70%, transparent)}100%{box-shadow:0 0 0 14px transparent}}
+/* ===== 优化建议块（与正在使用的提示词明显区分） ===== */
+.lbl-inuse{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;color:var(--tx2);margin:2px 0 4px}
+.lbl-inuse .dot-on{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent)}
+#poseOptBox,#freeOptBox{position:relative;margin-top:10px;border:2px dashed var(--ac);border-radius:12px;
+  padding:26px 10px 10px;background:color-mix(in srgb, var(--ac) 9%, var(--panel))}
+#poseOptBox::before,#freeOptBox::before{content:"优化建议 · 还没应用";position:absolute;left:10px;top:-1px;
+  transform:translateY(-50%);background:var(--ac);color:#141414;font-size:11px;font-weight:900;
+  padding:2px 8px;border-radius:999px;letter-spacing:.02em}
+#poseOptText,#freeOptText{border-style:dashed}
+#prompt,#freePrompt{border-left:6px solid var(--ok)}
 </style></head>
 <body>
 <div class="app">
@@ -586,7 +596,21 @@ body.tour-lock{overflow:hidden}
           </label>
           <button class="mini" id="restorePrompt" title="恢复成姿势库里的原始提示词">还原</button>
           <label class="lock"><input type="checkbox" id="lockP"> 锁定</label></div>
+        <div class="lbl-inuse"><span class="dot-on"></span>正在使用的提示词<span class="grow"></span><span class="note" id="poseInUseHint"></span></div>
         <textarea id="prompt" placeholder="选中姿势后自动填入"></textarea>
+        <div id="poseOptBox" style="display:none">
+          <div class="note" style="margin-bottom:4px">优化后的提示词（可编辑；只影响这一次，不会改模板）：</div>
+          <textarea id="poseOptText" style="min-height:110px"></textarea>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <input type="text" id="poseFeedback" placeholder="继续说：更贴身一点 / 换成侧面机位…" style="flex:1">
+            <button id="poseRefine">按建议再改</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button id="poseOptApply" class="primary">应用这版</button>
+            <button id="poseOptDrop">放弃</button>
+            <span class="note" id="poseRound2"></span>
+          </div>
+        </div>
         <div class="row" style="gap:6px">
           <span class="note" style="white-space:nowrap">背景补充</span>
           <input type="text" id="bgNote" placeholder="可留空，例如：室内木地板、暖黄光、背景虚化" style="flex:1">
@@ -598,17 +622,6 @@ body.tour-lock{overflow:hidden}
           <span class="grow"></span>
           <span class="note" id="poseRound"></span>
         </div>
-        <div id="poseOptBox" style="display:none">
-          <div class="note" style="margin-bottom:4px">优化后的提示词（可编辑；只影响这一次，不会改模板）：</div>
-          <textarea id="poseOptText" style="min-height:110px"></textarea>
-          <div class="row" style="margin-top:8px;gap:6px">
-            <input type="text" id="poseFeedback" placeholder="继续说：更贴身一点 / 换成侧面机位…" style="flex:1">
-            <button id="poseRefine">按建议再改</button>
-          </div>
-          <div class="row" style="margin-top:6px">
-            <button id="poseOptApply" class="primary">应用到提示词框</button>
-            <button id="poseOptDrop">放弃</button>
-          </div>
         </div>
 
         </div>
@@ -631,11 +644,8 @@ body.tour-lock{overflow:hidden}
           </div>
           <div class="note" id="freeSizePreview">—</div>
           <div class="h">提示词</div>
+          <div class="lbl-inuse"><span class="dot-on"></span>正在使用的提示词</div>
           <textarea id="freePrompt" placeholder="直接写你想要的画面，例如：把<image1>的角色摆成<image2>的姿势，蓝色紧身衣，纯灰背景，全身，写实"></textarea>
-          <div class="row">
-            <button id="freeOpt" class="primary">✨ 让 DeepSeek 帮我优化</button>
-            <span class="note" id="freeOptMsg">—</span>
-          </div>
           <div id="freeOptBox" style="display:none">
             <div class="note" style="margin-bottom:4px">优化后的提示词（可编辑，确认后再用）：</div>
             <textarea id="freeOptText" style="min-height:120px"></textarea>
@@ -649,6 +659,11 @@ body.tour-lock{overflow:hidden}
               <span class="note" id="freeRound">第 1 版</span>
             </div>
           </div>
+          <div class="row">
+            <button id="freeOpt" class="primary">✨ 让 DeepSeek 帮我优化</button>
+            <span class="note" id="freeOptMsg">—</span>
+          </div>
+
         </div>
         <div class="h">画质档位 <span class="note" style="letter-spacing:0;text-transform:none">（按显存挑，越高越吃显存）</span></div>
         <div class="chips" id="resChips"></div>
@@ -1543,6 +1558,18 @@ async function uploadFreeFiles(files){
 var freeRound = 0;
 // ===== 优化过程的可见状态 =====
 var OPT_UI = { timer: null, t0: 0, step: 0, el: null };
+function optRevealBox(box){
+  if(!box) return;
+  box.style.display = "block";
+  try {
+    var r = box.getBoundingClientRect();
+    if(r.bottom > innerHeight - 120 || r.top < 60){
+      box.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  } catch(e){}
+  box.classList.remove("opt-flash"); void box.offsetWidth; box.classList.add("opt-flash");
+}
+
 var OPT_STEPS = ["正在读取参考图…", "正在比对画面与提示词…", "正在重写提示词…", "正在润色措辞…"];
 function optEls(msgEl){
   var wrap = msgEl && msgEl.parentNode;
@@ -1732,8 +1759,7 @@ function optimizePosePrompt(){
     poseRound = 0;
     $("poseOptText").value = text;
     $("poseRound").textContent = "第 1 版";
-    $("poseOptBox").style.display = "block";
-    $("poseOptBox").classList.remove("opt-flash"); void $("poseOptBox").offsetWidth; $("poseOptBox").classList.add("opt-flash");
+    optRevealBox($("poseOptBox"));
   }, $("poseOpt"), $("prompt"));
 }
 function refinePosePrompt(){
@@ -1811,8 +1837,7 @@ function optimizeFreePrompt(){
       $("freeOptText").value = d.text || "";
       freeRound = 0;
       $("freeRound").textContent = "第 1 版";
-      $("freeOptBox").style.display = "block";
-      $("freeOptBox").classList.remove("opt-flash"); void $("freeOptBox").offsetWidth; $("freeOptBox").classList.add("opt-flash");
+      optRevealBox($("freeOptBox"));
     }).catch(function(err){ optEnd($("freeOptMsg"), false, "失败：" + err.message); });
 }
 
@@ -2949,11 +2974,11 @@ document.addEventListener("click", function(e){
   }
   if(t.closest("#poseOpt")){ e.preventDefault(); optimizePosePrompt(); return; }
   if(t.closest("#poseRefine")){ e.preventDefault(); refinePosePrompt(); return; }
-  if(t.closest("#poseOptApply")){ e.preventDefault(); $("prompt").value = $("poseOptText").value; $("poseOptBox").style.display = "none"; $("poseOptMsg").textContent = "已应用（仅本次）"; return; }
+  if(t.closest("#poseOptApply")){ e.preventDefault(); $("prompt").value = $("poseOptText").value; $("poseOptBox").style.display = "none"; $("poseOptMsg").textContent = "已应用到「正在使用的提示词」"; $("prompt").classList.add("opt-flash"); setTimeout(function(){ $("prompt").classList.remove("opt-flash"); }, 900); return; }
   if(t.closest("#poseOptDrop")){ e.preventDefault(); $("poseOptBox").style.display = "none"; $("poseOptMsg").textContent = "已放弃"; return; }
   if(t.closest("#freeOpt")){ e.preventDefault(); optimizeFreePrompt(); return; }
   if(t.closest("#freeRefine")){ e.preventDefault(); refineFreePrompt(); return; }
-  if(t.closest("#freeOptApply")){ e.preventDefault(); $("freePrompt").value = $("freeOptText").value; $("freeOptBox").style.display = "none"; $("freeOptMsg").textContent = "已应用"; return; }
+  if(t.closest("#freeOptApply")){ e.preventDefault(); $("freePrompt").value = $("freeOptText").value; $("freeOptBox").style.display = "none"; $("freeOptMsg").textContent = "已应用到「正在使用的提示词」"; $("freePrompt").classList.add("opt-flash"); setTimeout(function(){ $("freePrompt").classList.remove("opt-flash"); }, 900); return; }
   if(t.closest("#freeOptDrop")){ e.preventDefault(); $("freeOptBox").style.display = "none"; $("freeOptMsg").textContent = "已放弃"; return; }
   if(t.closest("#comfyOpen")){ e.preventDefault(); openComfyWeb(); return; }
   if(t.closest("#comfyWebClose")){ e.preventDefault(); closeComfyWeb(); return; }
