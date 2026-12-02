@@ -744,13 +744,27 @@ function snapRestore(){
     if(s && s.prompt) GEN_SNAP = s;
   } catch(e){}
 }
-function snapPayload(extra){
+function snapPayload(extra, fallbackPrompt){
   var files = [];
-  if(GEN_SNAP){
+  var prompt = "";
+  if(GEN_SNAP && String(GEN_SNAP.prompt || "").trim()){
+    prompt = GEN_SNAP.prompt;
     GEN_SNAP.refs.forEach(function(r){ files.push({ filename: r.file, type: "input", role: r.role || "参考图" }); });
     (GEN_SNAP.results || []).forEach(function(r){ files.push({ filename: r.filename, type: r.type || "output", role: r.role || "结果图" }); });
+  } else {
+    // 还没出过图：用当前输入框 + 当前槽位
+    prompt = String(fallbackPrompt || "").trim();
+    var map = slotIndexMap();
+    Object.keys(map).map(Number).sort(function(a,b){ return map[a]-map[b]; }).forEach(function(i){
+      var s = slots[i];
+      if(s && s.file) files.push({ filename: s.file, type: "input", role: i === 1 ? "姿势参考图（图1）" : ("参考图 " + (i)) });
+    });
   }
-  return Object.assign({ prompt: GEN_SNAP ? GEN_SNAP.prompt : "", imageCount: (GEN_SNAP ? GEN_SNAP.refs.length : 1), imageFiles: files.slice(0, 4) }, extra || {});
+  return Object.assign({
+    prompt: prompt,
+    imageCount: Math.max(1, files.length),
+    imageFiles: files.slice(0, 4),
+  }, extra || {});
 }
 
 // ===== 我的姿势（独立库） =====
@@ -1601,6 +1615,10 @@ function optEnd(msgEl, ok, text, model){
 }
 
 function callOptimize(payload, msgEl, onOk, btnEl, anchorEl){
+  if(!payload || !String(payload.prompt || "").trim()){
+    if(msgEl) msgEl.textContent = "提示词是空的：先写一句或选个姿势再优化";
+    return;
+  }
   optBegin(msgEl, btnEl, anchorEl);
   fetch(API + "/optimize", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(payload) })
     .then(function(r){ return r.json() }).then(function(d){
@@ -1710,7 +1728,7 @@ function optimizePosePrompt(){
   if(!p){ $("poseOptMsg").textContent = "提示词是空的，先选个姿势"; return; }
   var noSnap = !GEN_SNAP || !GEN_SNAP.results || !GEN_SNAP.results.length;
   if(noSnap) $("poseOptMsg").textContent = "还没出过图，先按当前提示词优化（生成一次后会自动带上姿势图和结果图）…";
-  callOptimize(snapPayload(), $("poseOptMsg"), function(text){
+  callOptimize(snapPayload(null, p), $("poseOptMsg"), function(text){
     poseRound = 0;
     $("poseOptText").value = text;
     $("poseRound").textContent = "第 1 版";
@@ -1723,7 +1741,7 @@ function refinePosePrompt(){
   var fb = ($("poseFeedback").value || "").trim();
   if(!prev){ $("poseOptMsg").textContent = "先做一次优化"; return; }
   if(!fb){ $("poseOptMsg").textContent = "先写一句修改建议"; return; }
-  callOptimize(snapPayload({ previous: prev, feedback: fb }), $("poseOptMsg"), function(text){
+  callOptimize(snapPayload({ previous: prev, feedback: fb }, $("prompt").value.trim() || prev), $("poseOptMsg"), function(text){
     poseRound++;
     $("poseOptText").value = text;
     $("poseFeedback").value = "";
