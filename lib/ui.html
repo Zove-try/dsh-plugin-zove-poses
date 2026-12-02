@@ -456,6 +456,10 @@ body.tour-lock{overflow:hidden}
 .lesson b{display:block;font-size:14px}
 .lesson span{font-size:12px;color:var(--tx2)}
 .lesson .go{margin-left:auto;font-size:12px;font-weight:900;color:var(--ac)}
+.card{position:relative}
+.card .del{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);
+  background:var(--panel);color:var(--ink);font-weight:900;line-height:1;cursor:pointer;z-index:3;padding:0;display:grid;place-items:center}
+.card .del:hover{background:var(--bad);color:#fff;border-color:var(--bad)}
 </style></head>
 <body>
 <div class="app">
@@ -507,7 +511,9 @@ body.tour-lock{overflow:hidden}
 
     <div class="gutter" id="gutterL" title="拖动调整宽度 · 双击恢复"></div>
     <section class="panel center-panel">
-      <div class="cbar"><b>姿势库</b><span class="hl blue" id="cnt">—</span>
+      <div class="cbar"><b id="libTitle">姿势库</b><span class="hl blue" id="cnt">—</span>
+        <button class="chip on" id="tabPose" style="margin-left:6px">姿势库</button>
+        <button class="chip" id="tabMine" style="margin-left:4px">我的姿势 <span id="mineCnt">0</span></button>
         <button class="chip" id="favBtn" style="margin-left:6px">★ 收藏夹 0</button>
         <span class="note" id="favHint"></span><span class="grow"></span>
         <span class="note">大小</span><input type="range" id="zoom" min="96" max="240" value="134" style="width:110px;padding:0;box-shadow:none;border:0;background:transparent"><span class="note" id="zoomVal" style="width:44px;text-align:right">134px</span>
@@ -687,6 +693,57 @@ document.addEventListener("click", function(e){
   try { localStorage.setItem("zove.theme", next); } catch(err){}
   applyTheme(next);
 }, true);
+// ===== 我的姿势（独立库） =====
+var LIB_TAB = "pose";          // pose | mine | fav
+var MINE_ITEMS = [];
+function loadMine(cb){
+  fetch(API + "/custom").then(function(r){ return r.json() }).then(function(d){
+    MINE_ITEMS = (d && d.items) || [];
+    if($("mineCnt")) $("mineCnt").textContent = MINE_ITEMS.length;
+    if(cb) cb(MINE_ITEMS);
+  }).catch(function(){ if(cb) cb([]); });
+}
+function renderMine(){
+  var grid = $("grid");
+  if(!grid) return;
+  Array.prototype.forEach.call(grid.querySelectorAll(".card,.sentinel"), function(n){ if(n.id !== "sentinel") n.remove(); });
+  if(!MINE_ITEMS.length){
+    $("cnt").textContent = "0";
+    $("hint").textContent = "还没有自定义姿势，点右上角「＋ 加姿势」添加";
+    return;
+  }
+  $("cnt").textContent = "自定义 " + MINE_ITEMS.length + " 个";
+  $("hint").textContent = "点卡片选中；右上角 × 删除";
+  var frag = document.createDocumentFragment();
+  MINE_ITEMS.forEach(function(it){
+    var d = document.createElement("div");
+    d.className = "card" + (sel && sel.key === it.id ? " sel" : "");
+    d.setAttribute("data-key", it.id);
+    d.innerHTML = '<div class="thumb"><img src="' + it.thumb + '" loading="lazy" alt=""></div>'
+      + '<div class="meta"><div class="nm">' + esc(it.name || "自定义") + '</div>'
+      + '<div class="ct"><span>自定义</span></div></div>'
+      + '<button class="del" title="删除这个姿势">×</button>';
+    d.querySelector(".del").onclick = function(ev){
+      ev.stopPropagation();
+      if(!confirm("删除「" + (it.name || "自定义") + "」？")) return;
+      fetch(API + "/custom/delete", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ id: it.id }) })
+        .then(function(){ loadMine(function(){ renderMine(); }); });
+    };
+    frag.appendChild(d);
+  });
+  grid.insertBefore(frag, grid.firstChild);
+}
+function switchLibTab(tab){
+  LIB_TAB = tab;
+  if($("tabPose")) $("tabPose").className = "chip" + (tab === "pose" ? " on" : "");
+  if($("tabMine")) $("tabMine").className = "chip" + (tab === "mine" ? " on" : "");
+  if(tab === "mine"){
+    loadMine(function(){ renderMine(); });
+  } else {
+    reloadPoses().then(function(d){ if(d) { restoreState(); ready = true; } });
+  }
+}
+
 // ===== 自定义姿势向导 =====
 var CS = { pose: null, role: null, pid: null, timer: null };
 var CS_BASE_PROMPT = "把<image2>的角色摆成<image1>的姿势：身体姿态、四肢角度与镜头视角都沿用<image1>；脸、发型、服装、配饰、身材比例与画风全部沿用<image2>；<image1>的线条与画风不采用；纯色平整背景[浅灰]，无地面无投影，画面里只有她一个人。";
@@ -779,7 +836,7 @@ function csSave(){
     .then(function(r){ return r.json() }).then(function(d){
       if(d.error){ $("csMsg").textContent = "保存失败：" + d.error; return; }
       $("csMsg").textContent = "已保存：" + d.item.name;
-      reloadPoses();
+      switchLibTab("mine");
       setTimeout(function(){ $("customModal").className = "modal"; }, 600);
     }).catch(function(err){ $("csMsg").textContent = "保存失败：" + err.message; });
 }
@@ -1045,9 +1102,29 @@ document.querySelector(".grid").addEventListener("scroll", function(){
   var g=this;
   if(g.scrollTop + g.clientHeight >= g.scrollHeight - 400 && rendered < filtered.length) renderMore();
 });
-$("grid").onclick=function(e){var c=e.target.closest(".card");if(!c)return;selectPose(c.getAttribute("data-key"))};
+$("grid").onclick=function(e){
+  var c=e.target.closest(".card"); if(!c) return;
+  if(LIB_TAB === "mine"){
+    var k = c.getAttribute("data-key");
+    for(var i=0;i<MINE_ITEMS.length;i++) if(MINE_ITEMS[i].id === k){ pickCustom(MINE_ITEMS[i]); return; }
+    return;
+  }
+  selectPose(c.getAttribute("data-key"));
+};
 new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting&&rendered<filtered.length)renderMore()})},
   {root:document.querySelector(".grid"),rootMargin:"500px"}).observe($("sentinel"));
+
+function pickCustom(it){
+  var p = { key: it.id, name: it.name, cat: "自定义", system: "我的姿势", views: { front: { id: it.id, thumb: it.thumb } } };
+  sel = p;
+  Array.prototype.forEach.call(document.querySelectorAll("#grid .card"), function(n){
+    n.className = "card" + (n.getAttribute("data-key") === it.id ? " sel" : "");
+  });
+  $("curName").textContent = (p.name || p.key) + (p.cat ? " · " + p.cat : "");
+  selView = "front";
+  renderViews(); applyView(selView);
+  saveState();
+}
 
 function selectPose(key){
   var p=null; for(var i=0;i<poses.length;i++) if(poses[i].key===key) p=poses[i];
@@ -2649,6 +2726,8 @@ document.addEventListener("click", function(e){
   if(gd && t.closest("#guideModal")){ e.preventDefault(); guideGo(gd.getAttribute("data-gd")); return; }
   var gd2 = t.closest("[data-gdpanel]");
   if(gd2){ e.preventDefault(); guideGo(gd2.getAttribute("data-gdpanel")); return; }
+  if(t.closest("#tabPose")){ e.preventDefault(); switchLibTab("pose"); return; }
+  if(t.closest("#tabMine")){ e.preventDefault(); switchLibTab("mine"); return; }
   if(t.closest("#customBtn")){ e.preventDefault(); csOpen(); return; }
   if(t.closest("#csRun")){ e.preventDefault(); csRun(); return; }
   if(t.closest("#csSave")){ e.preventDefault(); csSave(); return; }
@@ -3426,7 +3505,7 @@ window.addEventListener("load", applyResponsive);
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("#tabbar [data-tab]");
   if(!b) return;
-  switchTab(b.getAttribute("data-tab"));
+  switchLibTab(b.getAttribute("data-tab"));
 }, true);
 setTimeout(applyResponsive, 0);
 setTimeout(applyResponsive, 500);
