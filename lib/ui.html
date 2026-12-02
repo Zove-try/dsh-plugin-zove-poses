@@ -509,7 +509,7 @@ body.tour-lock{overflow:hidden}
   .main>.panel:not(.center-panel):not(#rightPanel){display:none !important}
   .main>.panel.center-panel{flex:1 1 auto !important;min-width:0 !important;min-height:0 !important;height:auto !important}
   #rightPanel{flex:0 0 clamp(340px, 33vw, 460px) !important;min-width:330px !important;max-width:none !important}
-  .main>#gutterR{display:block !important;flex:0 0 8px}
+  .main>#gutterR{display:block !important;flex:0 0 10px;cursor:col-resize}
   #rightPanel .rbody{overflow:auto;padding:8px;gap:6px}
 }
 /* 右栏间距（不改变原有结构） */
@@ -529,6 +529,10 @@ body.tour-lock{overflow:hidden}
 .slots{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
 .slots .slot{min-height:0}
 .bigview img{max-height:200px}
+/* 右栏可拖动加宽（默认窗口偏窄时用） */
+.main>#gutterR{display:block !important;flex:0 0 10px;cursor:col-resize}
+#rightPanel{min-width:300px !important;max-width:62vw !important}
+@media (max-width:1180px){ #rightPanel{flex:0 0 var(--rw, 380px) !important} }
 </style></head>
 <body>
 <div class="app">
@@ -599,7 +603,6 @@ body.tour-lock{overflow:hidden}
 <div class="views" id="views"><span class="note">先在中间选一个姿势</span></div>
 
         <div class="row" style="gap:8px;margin-bottom:2px"><span class="hl blue">图1 · 姿势</span><span class="grow"></span><span class="note" id="silHint"></span></div>
-        <div class="bigview" id="bigview"><img id="bigImg" alt="" draggable="true" data-prev=""><span class="bigtag">图1 · 姿势</span></div>
         <div class="slots">
           <div class="slot" id="s1"><b>图1</b><span>姿势</span><span>由左侧姿势库自动填充</span><input type="file" accept="image/*" hidden></div>
           <div class="slot" id="s2"><b>图2</b><span>角色</span><span>点击 / 拖入</span><input type="file" accept="image/*" hidden></div>
