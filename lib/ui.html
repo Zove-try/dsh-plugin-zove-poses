@@ -3105,7 +3105,15 @@ document.addEventListener("click", function(e){
     try { fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ soundOn: $("soundOn").checked }) }).catch(function(){}); } catch(e){}
   }, 0); return; }
   if(t.closest("#soundTest")){ e.preventDefault(); var st = $("soundTone"); var tv = st ? st.value : null; if(tv){ try { localStorage.setItem("zove.soundTone", tv); } catch(err){} } playChime(tv || undefined); return; }
-  if(t.closest("#soundClear")){ e.preventDefault(); try { localStorage.removeItem("zove.soundCustom"); } catch(err){}; $("soundCustomMsg").textContent = "已清除"; return; }
+  if(t.closest("#soundClear")){
+    e.preventDefault();
+    try { localStorage.removeItem("zove.soundCustom"); } catch(err){}
+    try { localStorage.setItem("zove.soundTone", "chime3"); } catch(err){}
+    if($("soundTone")) $("soundTone").value = "chime3";
+    fetch(API + "/sound-custom", { method: "DELETE" }).catch(function(){});
+    $("soundCustomMsg").textContent = "已清除（后台恢复默认音）";
+    return;
+  }
   if(t.closest("#soundUpload")){ e.preventDefault(); $("soundFile").click(); return; }
   if(t.closest("#fastStart")){ setTimeout(function(){ fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ fastStart: $("fastStart").checked }) }); }, 0); return; }
   if(t.closest("#comfyStart")){ e.preventDefault(); startComfy(); return; }
@@ -3736,12 +3744,14 @@ function initSoundUI(){
     var sel2 = $("soundTone");
     if(sel2 && !sel2.__bound){ sel2.__bound = true; sel2.addEventListener("change", function(){
       try { localStorage.setItem("zove.soundTone", this.value); } catch(e){}
+      try { fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ soundTone: this.value }) }).catch(function(){}); } catch(e){}
       playChime();
     });
     }
     var vol2 = $("soundVol");
     if(vol2 && !vol2.__bound){ vol2.__bound = true; vol2.addEventListener("input", function(){
       try { localStorage.setItem("zove.soundVol", String((+this.value) / 100)); } catch(e){}
+      try { fetch(API + "/config", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ soundVol: (+this.value) / 100 }) }).catch(function(){}); } catch(e){}
     }); }
     var file2 = $("soundFile");
     if(file2 && !file2.__bound){ file2.__bound = true; file2.addEventListener("change", function(){
@@ -3755,6 +3765,11 @@ function initSoundUI(){
           localStorage.setItem("zove.soundTone", "custom");
           $("soundTone").value = "custom";
           $("soundCustomMsg").textContent = "已上传：" + f.name;
+          fetch(API + "/sound-custom", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ dataUrl: fr.result }) })
+            .then(function(r){ return r.json() }).then(function(d){
+              if(d && d.ok) $("soundCustomMsg").textContent = "已上传：" + f.name + "（后台也会用这段音频）";
+              else if($("soundCustomMsg")) $("soundCustomMsg").textContent = "已上传（后台未能同步：" + ((d && d.error) || "") + "）";
+            }).catch(function(){});
           playChime();
         } catch(err){ $("soundCustomMsg").textContent = "保存失败（可能超出浏览器配额）"; }
       };
