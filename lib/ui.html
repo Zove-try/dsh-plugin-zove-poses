@@ -1708,7 +1708,7 @@ var pendingRef = null;
 function copyToInput(file, type){
   return fetch(API + "/topose", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ filename: file, type: type }) })
     .then(function(r){
-      if(r.status === 405 || r.status === 404) throw new Error("插件服务端还没更新，请重启一次 DSH");
+      if(r.status === 405 || r.status === 404) throw new Error("接口不存在：服务端还是旧版本，需要重启一次 DSH（重启后若界面还旧，点右下角「🔄」重载）");
       return r.text().then(function(txt){
         var d = null;
         try { d = JSON.parse(txt); } catch(e){ throw new Error("服务端无响应（HTTP " + r.status + "）"); }
@@ -2840,6 +2840,10 @@ function startHeartbeat(){
   setInterval(beat, 3000);
 }
 function watchUIVersion(){
+  try {
+    var m = document.querySelector('meta[name="zove-ui-ver"]');
+    UI_VER_SEEN = m ? m.getAttribute("content") : null;
+  } catch(e){}
   function tick(){
     fetch(API + "/ui-ver").then(function(r){ return r.json() }).then(function(d){
       if(!d || !d.v) return;
@@ -2894,7 +2898,7 @@ function doUpdate(){
     if(d.error){ $("updateMsg").textContent = "失败：" + d.error; return; }
     if(!d.changed || !d.changed.length){ $("updateMsg").textContent = "已经是最新版本了"; checkUpdate(true); return; }
     if(d.needsRestart){
-      $("updateMsg").textContent = "已更新 " + d.changed.length + " 个文件，请重启 DSH 生效";
+      $("updateMsg").textContent = "已更新 " + d.changed.length + " 个文件；服务端文件需要重启一次 DSH，界面文件点右下角「🔄」重载即可";
       $("updateText").textContent = "更新完成：" + d.changed.join("、");
       $("updatePill").style.display = "none";
     } else {
