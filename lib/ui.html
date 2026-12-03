@@ -1708,10 +1708,12 @@ var pendingRef = null;
 function copyToInput(file, type){
   return fetch(API + "/topose", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ filename: file, type: type }) })
     .then(function(r){
-      if(r.status === 405 || r.status === 404) throw new Error("接口不存在：服务端还是旧版本，需要重启一次 DSH（重启后若界面还旧，点右下角「🔄」重载）");
       return r.text().then(function(txt){
         var d = null;
-        try { d = JSON.parse(txt); } catch(e){ throw new Error("服务端无响应（HTTP " + r.status + "）"); }
+        try { d = JSON.parse(txt); } catch(e){
+          if(r.status === 404 || r.status === 405) throw new Error("接口不存在：服务端还是旧版本，需要重启一次 DSH（重启后若界面还旧，点右下角「🔄」重载）");
+          throw new Error("服务端无响应（HTTP " + r.status + "）");
+        }
         if(d.error) throw new Error(d.error);
         return d;
       });
