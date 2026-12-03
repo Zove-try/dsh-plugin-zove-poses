@@ -1638,7 +1638,7 @@ var OPT_ANCHOR = null;
 function optBegin(msgEl, btnEl, anchorEl){
   OPT_ANCHOR = anchorEl || null;
   try {
-    var btns = btnEl ? [btnEl] : Array.prototype.slice.call(document.querySelectorAll("#poseOpt,#freeOpt"));
+    var btns = btnEl ? [btnEl] : Array.prototype.slice.call(document.querySelectorAll("#poseOpt,#freeOpt,#poseRefine,#freeRefine"));
     btns.forEach(function(b){
       if(!b) return;
       if(!OPT_BTN_LABEL[b.id]) OPT_BTN_LABEL[b.id] = b.textContent;
@@ -1691,7 +1691,15 @@ function optEnd(msgEl, ok, text, model){
   if(OPT_UI.el && OPT_UI.el.skel) OPT_UI.el.skel.className = "opt-skel";
   if(OPT_UI.el && OPT_UI.el.bar) OPT_UI.el.bar.style.display = "none";
   if(OPT_UI.el && OPT_UI.el.line) OPT_UI.el.line.style.display = "none";
-  document.querySelectorAll("#poseOpt,#freeOpt,#csRun").forEach(function(b){
+  Object.keys(OPT_BTN_LABEL).forEach(function(id){
+    var b = $(id);
+    if(!b) return;
+    b.disabled = false;
+    b.textContent = OPT_BTN_LABEL[id];
+    delete OPT_BTN_LABEL[id];
+  });
+  ["#poseOpt", "#freeOpt", "#poseRefine", "#freeRefine", "#csRun"].forEach(function(sel){
+    var b = document.querySelector(sel);
     if(!b) return;
     b.disabled = false;
     if(OPT_BTN_LABEL[b.id]){ b.textContent = OPT_BTN_LABEL[b.id]; delete OPT_BTN_LABEL[b.id]; }
