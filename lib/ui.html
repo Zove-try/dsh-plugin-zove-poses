@@ -1535,6 +1535,7 @@ function setMode(m){
   if(freeOnly) freeOnly.style.display = (appMode === "free") ? "flex" : "none";
   $("modeBtn").textContent = (appMode === "free") ? "🖼 回到姿势库" : "🎨 自由编辑";
   if(appMode === "free"){ renderFreeSlots(); renderFreeTemplates(); }
+  try { renderResults(loadResults()); } catch(e){}
   if(typeof applyResponsive === "function") applyResponsive();
   if(window.TOUR && TOUR.active && TOUR.steps[TOUR.i]) setTimeout(function(){ tourPlace(TOUR.steps[TOUR.i]); }, 60);
 }
@@ -1734,16 +1735,26 @@ function addFreeRef(){
     $("stat").textContent = "已加入参考图 图" + idx + " = <image" + idx + ">";
   }).catch(function(err){ closeRefChoice(); $("stat").textContent = "加入参考图失败：" + err.message; });
 }
-function addPoseRef(){
+function addPoseRef(target){
   if(!pendingRef) return;
   var p = pendingRef;
   copyToInput(p.file, p.type).then(function(d){
     closeRefChoice();
     setMode("pose");
-    var target = !slots[2] ? 2 : (!slots[3] ? 3 : 2);
-    setSlot(target, { file: d.file, name: "生成结果", src: d.preview });
-    $("stat").textContent = "已放进姿势模式 · 图" + target + "（角色参考）";
+    var slot = (target === 3) ? 3 : 2;
+    setSlot(slot, { file: d.file, name: "生成结果", src: d.preview });
+    $("stat").textContent = "已放进姿势编辑 · 图" + slot + (slot === 2 ? "（角色参考）" : "（第二人 / 衣装）");
   }).catch(function(err){ closeRefChoice(); $("stat").textContent = "发送失败：" + err.message; });
+}
+
+function sendToFree(file, type){
+  copyToInput(file, type).then(function(d){
+    if(appMode !== "free") setMode("free");
+    freeImgs.push({ file: d.file, name: "生成结果", src: d.preview });
+    renderFreeSlots(); renderFreeTemplates(); saveFreeState();
+    var idx = uploadCount();
+    $("stat").textContent = "已发送到自由编辑 · 参考图 图" + idx + " = <image" + idx + ">";
+  }).catch(function(err){ $("stat").textContent = "发送失败：" + err.message; });
 }
 
 function addAsReference(file, type){ openRefChoice(file, type); }
@@ -2005,6 +2016,11 @@ function renderResults(list){
       + '<div class="row" style="padding:0 6px 4px;gap:6px">'
       + '<button class="cpb" style="flex:1" data-imgopt="' + esc(it.filename) + '" data-imgtype="' + esc(it.type || "output") + '">💬 按这张图优化</button>'
       + '<button class="cpb" style="flex:1" data-toref="' + esc(it.filename) + '" data-toreftype="' + esc(it.type || "output") + '">↪ 作为参考</button>'
+      + '</div>'
+      + '<div class="row" style="padding:0 6px 4px;gap:6px">'
+      + (appMode === "free"
+          ? '<button class="cpb" style="flex:1" data-topose="' + esc(it.filename) + '" data-topofiletype="' + esc(it.type || "output") + '">📤 发送到姿势编辑</button>'
+          : '<button class="cpb" style="flex:1" data-tofree="' + esc(it.filename) + '" data-tofreefiletype="' + esc(it.type || "output") + '">📤 发送到自由编辑</button>')
       + '</div>'
       + '<div class="note" style="padding:0 6px 4px">种子 ' + (it.seed != null ? it.seed : "?") + ' · ' + esc(it.filename) + '</div>'
       + '</figure>';
@@ -3015,7 +3031,12 @@ document.addEventListener("click", function(e){
   var fx = t.closest("[data-fx]");
   if(fx){ e.preventDefault(); e.stopPropagation(); freeImgs.splice(Number(fx.getAttribute("data-fx")), 1); renderFreeSlots(); saveFreeState(); return; }
   if(t.closest("#toRefFree")){ e.preventDefault(); addFreeRef(); return; }
-  if(t.closest("#toRefPose")){ e.preventDefault(); addPoseRef(); return; }
+  if(t.closest("#toRefPose2")){ e.preventDefault(); addPoseRef(2); return; }
+  if(t.closest("#toRefPose3")){ e.preventDefault(); addPoseRef(3); return; }
+  var tpo = t.closest("[data-topose]");
+  if(tpo){ e.preventDefault(); openRefChoice(tpo.getAttribute("data-topose"), tpo.getAttribute("data-topofiletype") || "output"); return; }
+  var tfr = t.closest("[data-tofree]");
+  if(tfr){ e.preventDefault(); sendToFree(tfr.getAttribute("data-tofree"), tfr.getAttribute("data-tofreefiletype") || "output"); return; }
   if(t.closest("#toRefCancel")){ e.preventDefault(); closeRefChoice(); return; }
   var tp = t.closest("[data-toref]");
   if(tp){
@@ -4093,11 +4114,12 @@ setTimeout(function(){
       <div class="note" id="toRefName" style="margin-bottom:10px"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="primary" id="toRefFree">加到自由编辑参考图</button>
-        <button id="toRefPose">发到姿势模式·图2</button>
+        <button id="toRefPose2">发到姿势编辑·图2</button>
+        <button id="toRefPose3">发到姿势编辑·图3</button>
         <span class="grow"></span>
         <button id="toRefCancel">取消</button>
       </div>
-      <div class="note" style="margin-top:8px">加到自由编辑就留在当前页继续改；发到姿势模式会切回姿势库，并把这张图放到图2（角色）当参考。</div>
+      <div class="note" style="margin-top:8px">发到姿势编辑会切回姿势库：图2 用来当角色参考，图3 用当第二人 / 衣装参考。</div>
     </div>
   </div>
 </div>
