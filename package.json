@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-zove-poses",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "任意姿势 POSE STUDIO：DeepSeek Harness 插件，全本地 ComfyUI 出图（不依赖闭源模型），每个动作内置成稿级提示词并随参考图联动",
   "type": "module",
   "main": "./lib/index.js",
